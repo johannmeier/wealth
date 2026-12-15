@@ -7,6 +7,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +20,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -39,6 +45,11 @@ public class TradeRepublicService {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
         "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
+    private static final String TR_PLATFORM = "web-pro";
+
+    private final String appVersion;
+    private String deviceInfoHeader;
+
     private final ObjectMapper objectMapper;
     private final AssetSearchService assetSearchService;
     private final TradeRepublicConfigRepository configRepository;
@@ -57,7 +68,9 @@ public class TradeRepublicService {
                                 AccountBalanceRepository balanceRepository,
                                 DepotRepository depotRepository,
                                 AssetRepository assetRepository,
-                                AssetQuantityRepository quantityRepository) {
+                                AssetQuantityRepository quantityRepository,
+                                @Value("${traderepublic.app-version:2.2637.14}") String appVersion) {
+        this.appVersion         = appVersion;
         this.objectMapper       = objectMapper;
         this.assetSearchService = assetSearchService;
         this.configRepository   = configRepository;
@@ -121,22 +134,31 @@ public class TradeRepublicService {
             String body = objectMapper.writeValueAsString(
                 Map.of("phoneNumber", phoneNumber, "pin", pin));
 
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(TR_LOGIN))
+                .header("Content-Type", "application/json")
+                .header("User-Agent", USER_AGENT)
+                .header("Origin", "https://app.traderepublic.com")
+                .header("Referer", "https://app.traderepublic.com/login")
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+            loginHeaders().forEach(reqBuilder::header);
+
             HttpResponse<String> resp = client.send(
-                HttpRequest.newBuilder()
-                    .uri(URI.create(TR_LOGIN))
-                    .header("Content-Type", "application/json")
-                    .header("User-Agent", USER_AGENT)
-                    .header("Origin", "https://app.traderepublic.com")
-                    .header("Referer", "https://app.traderepublic.com/login")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build(),
+                reqBuilder.build(),
                 HttpResponse.BodyHandlers.ofString()
             );
 
             if (resp.statusCode() != 200) {
+                log.warn("Trade Republic Login fehlgeschlagen: HTTP {} - Body: {}",
+                    resp.statusCode(), resp.body());
+                String detail = resp.body() == null || resp.body().isBlank()
+                    ? "kein Antworttext"
+                    : resp.body().strip();
+                if (detail.length() > 300) detail = detail.substring(0, 300) + "...";
                 throw new IllegalStateException(
                     "Anmeldung fehlgeschlagen (HTTP " + resp.statusCode() +
-                    "). Bitte WAF-Token prüfen — er könnte abgelaufen sein.");
+                    "). Antwort: " + detail +
+                    " — Bitte WAF-Token prüfen, er könnte abgelaufen sein.");
             }
 
             JsonNode json = objectMapper.readTree(resp.body());
@@ -153,6 +175,53 @@ public class TradeRepublicService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Verbindung unterbrochen.");
+        }
+    }
+
+    /**
+     * Trade Republic rejects web login calls without these since ~2026.
+     * X-TR-Device-Info is a base64-encoded JSON description of the "browser".
+     */
+    private Map<String, String> loginHeaders() {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("X-TR-Device-Info", deviceInfoHeader());
+        headers.put("X-TR-App-Version", appVersion);
+        headers.put("X-Tr-Platform", TR_PLATFORM);
+        headers.put("Accept-Language", "de");
+        return headers;
+    }
+
+    private String deviceInfoHeader() {
+        if (deviceInfoHeader == null) {
+            int offsetMinutes = ZoneId.systemDefault().getRules().getOffset(Instant.now()).getTotalSeconds() / 60;
+            Map<String, Object> device = new LinkedHashMap<>();
+            device.put("stableDeviceId", stableDeviceId());
+            device.put("browser", "Chrome");
+            device.put("browserVersion", "120.0.0.0");
+            device.put("os", System.getProperty("os.name", "Windows"));
+            device.put("osVersion", System.getProperty("os.version", "10"));
+            device.put("timezone", ZoneId.systemDefault().getId());
+            device.put("timezoneOffset", -offsetMinutes);
+            device.put("screen", "1920x1080x24");
+            device.put("preferredLanguages", List.of("de"));
+            device.put("numberOfCores", Runtime.getRuntime().availableProcessors());
+            String json = objectMapper.writeValueAsString(device);
+            deviceInfoHeader = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+        }
+        return deviceInfoHeader;
+    }
+
+    private String stableDeviceId() {
+        try {
+            String seed = System.getProperty("os.name", "") + "|" + System.getProperty("os.arch", "")
+                + "|" + System.getProperty("user.name", "");
+            MessageDigest sha512 = MessageDigest.getInstance("SHA-512");
+            byte[] hash = sha512.digest(seed.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) hex.append(String.format("%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-512 nicht verfügbar", e);
         }
     }
 
@@ -183,18 +252,26 @@ public class TradeRepublicService {
                 .build();
 
             // Complete OTP verification — session cookies set by server
+            HttpRequest.Builder otpBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(TR_LOGIN + "/" + processId + "/" + otp.strip()))
+                .header("User-Agent", USER_AGENT)
+                .header("Origin", "https://app.traderepublic.com")
+                .POST(HttpRequest.BodyPublishers.noBody());
+            loginHeaders().forEach(otpBuilder::header);
+
             HttpResponse<String> otpResp = client.send(
-                HttpRequest.newBuilder()
-                    .uri(URI.create(TR_LOGIN + "/" + processId + "/" + otp.strip()))
-                    .header("User-Agent", USER_AGENT)
-                    .header("Origin", "https://app.traderepublic.com")
-                    .POST(HttpRequest.BodyPublishers.noBody())
-                    .build(),
+                otpBuilder.build(),
                 HttpResponse.BodyHandlers.ofString()
             );
             if (otpResp.statusCode() != 200) {
+                log.warn("Trade Republic OTP-Verifikation fehlgeschlagen: HTTP {} - Body: {}",
+                    otpResp.statusCode(), otpResp.body());
+                String detail = otpResp.body() == null || otpResp.body().isBlank()
+                    ? "kein Antworttext"
+                    : otpResp.body().strip();
+                if (detail.length() > 300) detail = detail.substring(0, 300) + "...";
                 throw new IllegalStateException(
-                    "OTP-Verifikation fehlgeschlagen (HTTP " + otpResp.statusCode() + "): OTP falsch oder abgelaufen?");
+                    "OTP-Verifikation fehlgeschlagen (HTTP " + otpResp.statusCode() + "). Antwort: " + detail);
             }
 
             // Refresh session before WebSocket use
