@@ -28,6 +28,11 @@ public class FintsConfig {
 
     private String tanVerfahren;
 
+    /** FinTS/HBCI protocol version ("300" = FinTS 3.0, "400" = FinTS 4.0) — varies per bank
+        (e.g. Consorsbank requires >= 4.0, DKB requires 3.0, see FinTS.md). Null on rows saved
+        before this field existed; FintsService falls back to "300" for those. */
+    private String hbciVersion;
+
     private String userId;
 
     /** Percentage (0-100) of this bank's accounts/depots that belongs to this app's user.
@@ -48,6 +53,8 @@ public class FintsConfig {
     public void setFintsUrl(String fintsUrl) { this.fintsUrl = fintsUrl; }
     public String getTanVerfahren() { return tanVerfahren; }
     public void setTanVerfahren(String tanVerfahren) { this.tanVerfahren = tanVerfahren; }
+    public String getHbciVersion() { return hbciVersion; }
+    public void setHbciVersion(String hbciVersion) { this.hbciVersion = hbciVersion; }
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
     public BigDecimal getOwnershipShare() { return ownershipShare; }

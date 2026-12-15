@@ -103,8 +103,12 @@ public class DepotController {
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
-        depotService.delete(id);
-        ra.addFlashAttribute("success", "Depot gelöscht.");
+        try {
+            depotService.delete(id);
+            ra.addFlashAttribute("success", "Depot gelöscht.");
+        } catch (IllegalStateException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/depots";
     }
 

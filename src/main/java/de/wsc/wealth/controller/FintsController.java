@@ -35,9 +35,10 @@ public class FintsController {
                              @RequestParam(required = false) String tanVerfahren,
                              @RequestParam(required = false) Long bankId,
                              @RequestParam(required = false) BigDecimal ownershipShare,
+                             @RequestParam(required = false) String hbciVersion,
                              RedirectAttributes ra) {
         try {
-            fintsService.saveConfig(id, blz, fintsUrl, tanVerfahren, bankId, ownershipShare);
+            fintsService.saveConfig(id, blz, fintsUrl, tanVerfahren, bankId, ownershipShare, hbciVersion);
             ra.addFlashAttribute("configSaved", true);
         } catch (Exception e) {
             ra.addFlashAttribute("syncError", e.getMessage());
