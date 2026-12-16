@@ -18,6 +18,7 @@ public class Asset {
 
     private String isin;
     private String symbol;
+    private String wkn;
 
     private String currency = "EUR";
     @org.hibernate.annotations.ColumnDefault("false")
@@ -36,6 +37,10 @@ public class Asset {
     public void setName(String name) { this.name = name; }
     public String getIsin() { return isin; }
     public void setIsin(String isin) { this.isin = isin; }
+    public String getWkn() { return wkn; }
+    public void setWkn(String wkn) {
+        this.wkn = wkn == null || wkn.isBlank() ? null : wkn.strip().toUpperCase(java.util.Locale.ROOT);
+    }
     public String getSymbol() { return symbol; }
     public void setSymbol(String symbol) { this.symbol = symbol; }
     public String getCurrency() { return currency; }

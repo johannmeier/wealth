@@ -184,6 +184,17 @@ class AssetServiceTest {
         assertThat(asset.getCurrentPrice()).isEqualByComparingTo("100");
     }
 
+    @Test
+    void setWkn_trimsUppercasesAndTurnsBlankIntoNull() {
+        Asset asset = new Asset();
+
+        asset.setWkn(" a0rpwh ");
+        assertThat(asset.getWkn()).isEqualTo("A0RPWH");
+
+        asset.setWkn("  ");
+        assertThat(asset.getWkn()).isNull();
+    }
+
     private Asset asset(Long id, BigDecimal currentPrice) {
         Asset a = new Asset();
         a.setId(id);

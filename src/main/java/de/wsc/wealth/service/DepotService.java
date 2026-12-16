@@ -55,6 +55,13 @@ public class DepotService {
         this.coinService = coinService;
     }
 
+    // Positions are listed by ISIN; assets without one follow at the end, by name
+    private static final Comparator<AssetQuantity> POSITION_ORDER = Comparator
+        .comparing((AssetQuantity q) -> q.getAsset().getIsin() == null || q.getAsset().getIsin().isBlank()
+                ? null : q.getAsset().getIsin(),
+            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+        .thenComparing(q -> q.getAsset().getName(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+
     private static final Comparator<Depot> DEPOT_ORDER = Comparator
         .comparing((Depot d) -> d.getBank() != null ? d.getBank().getName() : "", String.CASE_INSENSITIVE_ORDER)
         .thenComparing(Depot::getName, String.CASE_INSENSITIVE_ORDER);
@@ -98,7 +105,7 @@ public class DepotService {
         for (AssetQuantity q : all) {
             latest.putIfAbsent(q.getAsset().getId(), q);
         }
-        return new ArrayList<>(latest.values());
+        return latest.values().stream().sorted(POSITION_ORDER).toList();
     }
 
     public AssetQuantity saveQuantity(Long depotId, Long assetId, AssetQuantity quantity) {

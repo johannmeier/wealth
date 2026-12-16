@@ -44,6 +44,8 @@
           <td th:text="${s.name}"></td>
           <td>
             <div th:text="${s.isin ?: '-'}"></div>
+            <small th:if="${s.wkn != null}" class="text-muted" th:text="'WKN ' + ${s.wkn}"></small>
+            <small th:if="${s.wkn != null and !#strings.isEmpty(s.symbol)}" class="text-muted">&middot;</small>
             <small th:if="${s.symbol != null}" class="text-muted" th:text="${s.symbol}"></small>
           </td>
           <td class="d-none d-xl-table-cell" th:if="${licensedAnyCriteria}">
@@ -130,7 +132,11 @@
           <tr th:each="s : ${archivedAssets}" th:attr="data-id=${s.id}">
             <td th:text="${s.name}"></td>
             <td th:text="${s.isin ?: '-'}"></td>
-            <td th:text="${s.symbol ?: '-'}"></td>
+            <td>
+              <small th:if="${s.wkn != null}" th:text="'WKN ' + ${s.wkn}"></small>
+              <small th:if="${s.wkn != null and !#strings.isEmpty(s.symbol)}">&middot;</small>
+              <span th:text="${!#strings.isEmpty(s.symbol)} ? ${s.symbol} : (${s.wkn == null} ? '-' : '')"></span>
+            </td>
             <td class="d-flex gap-2">
               <form th:action="@{/assets/{id}/restore(id=${s.id})}" method="post" class="d-inline">
                 <button type="submit" class="btn btn-sm btn-outline-success" th:text="#{common.restore}">Wiederherstellen</button>

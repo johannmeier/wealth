@@ -47,6 +47,7 @@ public class AssetService {
                 existing.setArchived(false);
                 existing.setName(asset.getName());
                 existing.setIsin(asset.getIsin());
+                if (asset.getWkn() != null) existing.setWkn(asset.getWkn());
                 existing.setSymbol(asset.getSymbol());
                 existing.setCurrency(asset.getCurrency());
                 if (asset.getCurrentPrice() != null) existing.setCurrentPrice(asset.getCurrentPrice());
