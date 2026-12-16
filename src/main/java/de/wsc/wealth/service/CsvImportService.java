@@ -21,6 +21,15 @@ import java.util.*;
 @Service
 public class CsvImportService {
 
+    /** CSV format matching the depot's or its bank's name, or null if no import is available for it. */
+    public static String detectFormat(Depot depot) {
+        String name = (depot.getName() + " " +
+                       (depot.getBank() != null ? depot.getBank().getName() : "")).toLowerCase();
+        if (name.contains("dkb") || name.contains("deutsche kreditbank")) return "dkb";
+        if (name.contains("fondsdepot") || name.contains("fonds depot") || name.contains("fdb")) return "fdb";
+        return null;
+    }
+
     private static final Logger log = LoggerFactory.getLogger(CsvImportService.class);
 
     public record ImportResult(List<ChangedPosition> changed, List<String> newAssets, List<String> skipped) {
