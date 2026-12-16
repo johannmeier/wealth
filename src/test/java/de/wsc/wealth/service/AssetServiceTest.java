@@ -23,6 +23,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -105,6 +109,79 @@ class AssetServiceTest {
         Map<Long, Map<Long, String>> depotsByAsset = assetService.getDepotsByAssetId();
 
         assertThat(depotsByAsset.get(3L)).containsEntry(10L, "Schließfach (Privat)");
+    }
+
+    @Test
+    void savePrice_newestDate_updatesHistoryAndCurrentPrice() {
+        Asset asset = asset(1L, new BigDecimal("100"));
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset))
+                .thenReturn(Optional.of(priceHistory(asset, new BigDecimal("100"))));
+        when(priceHistoryRepository.findByAssetAndDate(asset, LocalDate.now())).thenReturn(Optional.empty());
+
+        assetService.savePrice(1L, LocalDate.now(), new BigDecimal("110"));
+
+        verify(priceHistoryRepository).save(any(PriceHistory.class));
+        assertThat(asset.getCurrentPrice()).isEqualByComparingTo("110");
+    }
+
+    @Test
+    void savePrice_backdated_keepsCurrentPrice() {
+        Asset asset = asset(1L, new BigDecimal("100"));
+        LocalDate date = LocalDate.of(2024, 6, 1);
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset))
+                .thenReturn(Optional.of(priceHistory(asset, new BigDecimal("100"))));
+        when(priceHistoryRepository.findByAssetAndDate(asset, date)).thenReturn(Optional.empty());
+
+        assetService.savePrice(1L, date, new BigDecimal("80"));
+
+        verify(priceHistoryRepository).save(any(PriceHistory.class));
+        assertThat(asset.getCurrentPrice()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void savePrice_futureDateOrNonPositivePrice_isRejected() {
+        assertThatThrownBy(() -> assetService.savePrice(1L, LocalDate.now().plusDays(1), BigDecimal.TEN))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> assetService.savePrice(1L, LocalDate.now(), BigDecimal.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(priceHistoryRepository);
+    }
+
+    @Test
+    void deletePrice_latestEntry_restoresPreviousCurrentPrice() {
+        Asset asset = asset(1L, new BigDecimal("110"));
+        PriceHistory wrong = priceHistory(asset, new BigDecimal("110"));
+        wrong.setId(2L);
+        PriceHistory previous = priceHistory(asset, new BigDecimal("100"));
+        previous.setId(1L);
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(priceHistoryRepository.findById(2L)).thenReturn(Optional.of(wrong));
+        when(priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset))
+                .thenReturn(Optional.of(wrong), Optional.of(previous));
+
+        assetService.deletePrice(1L, 2L);
+
+        verify(priceHistoryRepository).delete(wrong);
+        assertThat(asset.getCurrentPrice()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void deletePrice_olderEntry_keepsCurrentPrice() {
+        Asset asset = asset(1L, new BigDecimal("100"));
+        PriceHistory older = priceHistory(asset, new BigDecimal("100"));
+        older.setId(1L);
+        PriceHistory latest = priceHistory(asset, new BigDecimal("100"));
+        latest.setId(2L);
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(priceHistoryRepository.findById(1L)).thenReturn(Optional.of(older));
+        when(priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset)).thenReturn(Optional.of(latest));
+
+        assetService.deletePrice(1L, 1L);
+
+        verify(priceHistoryRepository).delete(older);
+        assertThat(asset.getCurrentPrice()).isEqualByComparingTo("100");
     }
 
     private Asset asset(Long id, BigDecimal currentPrice) {

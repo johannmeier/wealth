@@ -206,6 +206,64 @@ public class AssetService {
         return priceHistoryRepository.findByAssetOrderByDateAsc(asset);
     }
 
+    /**
+     * Records a manually entered price, replacing an entry for the same date. If no newer entry
+     * exists, it also becomes the asset's current price; backdated prices only extend the history.
+     */
+    public void savePrice(Long assetId, LocalDate date, BigDecimal price) {
+        if (date.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Das Datum darf nicht in der Zukunft liegen.");
+        }
+        if (price.signum() <= 0) {
+            throw new IllegalArgumentException("Der Kurs muss größer als 0 sein.");
+        }
+        Asset asset = assetRepository.findById(assetId).orElseThrow();
+        boolean isLatest = priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset)
+            .map(latest -> !date.isBefore(latest.getDate()))
+            .orElse(true);
+
+        PriceHistory entry = priceHistoryRepository.findByAssetAndDate(asset, date)
+            .orElseGet(() -> {
+                PriceHistory h = new PriceHistory();
+                h.setAsset(asset);
+                h.setDate(date);
+                return h;
+            });
+        entry.setPrice(price);
+        entry.setCurrency(asset.getCurrency());
+        priceHistoryRepository.save(entry);
+
+        if (isLatest) {
+            asset.setCurrentPrice(price);
+            assetRepository.save(asset);
+        }
+    }
+
+    /**
+     * Deletes a price history entry of the asset. If it was the newest one and provided the current
+     * price, the current price falls back to the then newest entry.
+     */
+    public void deletePrice(Long assetId, Long priceId) {
+        Asset asset = assetRepository.findById(assetId).orElseThrow();
+        PriceHistory entry = priceHistoryRepository.findById(priceId)
+            .filter(h -> h.getAsset().getId().equals(assetId))
+            .orElseThrow();
+        boolean providedCurrentPrice = asset.getCurrentPrice() != null
+            && asset.getCurrentPrice().compareTo(entry.getPrice()) == 0
+            && priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset)
+                .map(latest -> latest.getId().equals(priceId))
+                .orElse(false);
+
+        priceHistoryRepository.delete(entry);
+
+        if (providedCurrentPrice) {
+            priceHistoryRepository.findFirstByAssetOrderByDateDesc(asset).ifPresent(previous -> {
+                asset.setCurrentPrice(previous.getPrice());
+                assetRepository.save(asset);
+            });
+        }
+    }
+
     @Transactional(readOnly = true)
     public Map<Long, Map<Long, String>> getDepotsByAssetId() {
         Map<Long, Map<Long, String>> result = new java.util.HashMap<>();
