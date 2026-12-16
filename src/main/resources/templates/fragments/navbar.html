@@ -226,7 +226,7 @@
             <li><hr class="dropdown-divider"/></li>
             <li><a class="dropdown-item" th:href="@{/settings/databases}" th:text="#{settings.databases}">Datenbank wechseln</a></li>
             <li th:if="${licensedCustomCriteria}"><a class="dropdown-item" th:href="@{/criteria}" th:text="#{settings.criteria}">Kriterien verwalten</a></li>
-            <li><a class="dropdown-item" th:href="@{/settings/license}" th:text="#{settings.license}">Lizenz</a></li>
+            <li th:if="${paywallEnabled}"><a class="dropdown-item" th:href="@{/settings/license}" th:text="#{settings.license}">Lizenz</a></li>
             <li><hr class="dropdown-divider"/></li>
             <li>
               <a class="dropdown-item d-flex justify-content-between align-items-center" th:href="@{/info}">

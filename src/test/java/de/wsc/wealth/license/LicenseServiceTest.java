@@ -72,6 +72,15 @@ class LicenseServiceTest {
         assertThat(unlicensed.getExpiresOn()).isNull();
     }
 
+    @Test
+    void isFeatureEnabled_withPaywallDisabled_returnsTrueWithoutLicense() {
+        LicenseService service = new LicenseService();
+
+        assertThat(service.isFeatureEnabled(LicenseFeature.COINS)).isTrue();
+        assertThat(service.isFeatureEnabled(LicenseFeature.CUSTOM_CRITERIA)).isTrue();
+        assertThat(service.isFeatureEnabled(LicenseFeature.WITTMANN)).isTrue();
+    }
+
     private static CriteriaDefinition definition(String systemCode) {
         CriteriaDefinition d = new CriteriaDefinition();
         d.setSystemCode(systemCode);
@@ -83,6 +92,10 @@ class LicenseServiceTest {
         Field field = LicenseService.class.getDeclaredField("payload");
         field.setAccessible(true);
         field.set(service, payload);
+        // The gating logic is only in effect with the paywall switched on.
+        Field paywall = LicenseService.class.getDeclaredField("paywallEnabled");
+        paywall.setAccessible(true);
+        paywall.set(service, true);
         return service;
     }
 }

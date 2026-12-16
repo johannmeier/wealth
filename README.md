@@ -10,24 +10,25 @@ A personal wealth tracking application to manage and monitor your entire financi
 - Track exchange-traded securities (stocks, ETFs, bonds, funds, crypto, currencies)
 - Record precious metal securities (e.g. gold ETCs with ISIN)
 - Track other assets without automatic price updates (e.g. pension plans, employer contributions)
-- A security with a Yahoo Finance symbol gets automatic price updates at startup and daily on weekdays at 18:00, regardless of how it's classified
+- A security with a Yahoo Finance symbol gets automatic price updates at startup and daily at 18:00, regardless of how it's classified
 - Record date-based quantity snapshots per security and depot (e.g. when you buy or sell)
-- Classified via [classification criteria](#classification-criteria) (built-in: Index, Type, Allocation, Distribution Policy, Wittmann; plus any custom criteria you define)
+- Optionally record the ISIN and the German securities number (WKN); the list shows the WKN in front of the symbol
+- Classified via [classification criteria](#classification-criteria)
+- Sort the list by name, ISIN, WKN or symbol and other columns by clicking the column headers (ascending, descending, default order)
 - Archive securities to hide them without losing history
 
 **Security search (create form):**
 - Search by name, ISIN or WKN — results are fetched live from Yahoo Finance
 - ISIN is shown in the search results and auto-filled into the form
-- Security type, asset allocation and distribution policy are pre-filled automatically:
-  - Bond-related keywords (Bond, Anleihe, Aggregate, Overnight, Money Market, …) with matching base currency → Risk-Free
-  - "Acc" / "Accumul" → Accumulating; "Dist" / "Income" → Distributing
+- Name, symbol and currency are filled in from the selected result
 
 ### Classification Criteria
 Securities and accounts are classified through a generic, self-managed criteria system instead of a fixed set of fields:
-- Built-in system criteria: Index, Type (Stock, Equity Fund, ETF, Bond, Currency, Precious Metal, Crypto, Other), Asset Allocation (Risky / Risk-Free), Distribution Policy (Distributing / Accumulating), Wittmann (Liquidität/Devisen, Edelmetalle, Unternehmen, Immobilien, Spezialanlagen)
-- Define your own criteria (**Settings → Manage Criteria**) with either a fixed list of values or free text (e.g. a "Country" criterion)
+- Define your own criteria (**Settings → Manage Criteria**) with either a fixed list of values or free text (e.g. a "Country" criterion); they can be renamed and deleted at any time
+- One criterion is built in and protected: Wittmann (Liquidität/Devisen, Edelmetalle, Unternehmen, Immobilien, Spezialanlagen), which applies to securities only
+- Databases from earlier versions keep their former Index, Type, Asset Allocation and Distribution Policy classifications as ordinary, editable criteria
 - Each criterion has a color assigned automatically (customizable), shown consistently on badges across the asset list, dashboard and criteria pages
-- System criteria apply to securities only; custom criteria can be assigned to both securities and accounts
+- Custom criteria can be assigned to both securities and accounts
 - All assigned criteria for a security or account are shown together in a single "Properties" badge column
 
 ### Banks
@@ -36,12 +37,13 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Expand each bank row to see its accounts and depots with individual values
 - Assign or remove accounts and depots from the bank detail page
 - Deleting a bank is blocked while accounts or depots are still assigned to it
-- Automated banks (BullionVault, Trade Republic) show a ↻ sync icon in the bank list for quick navigation to their sync page
+- Banks connected to BullionVault, Trade Republic or FinTS show a ↻ sync icon in the bank list for quick navigation to their sync page
 
 ### Accounts
 - Track bank accounts with individual currencies
 - Optionally assign an account to a bank
 - Record date-based balance snapshots
+- For jointly owned accounts, set an ownership share (see [Ownership Share](#ownership-share))
 - Balances are displayed in your configured display currency with the native account currency shown below for reference
 - Sorted alphabetically (case-insensitive) by bank, then account number
 - "Last changed" column shows the date of the most recent balance entry, highlighted in green when it's today
@@ -52,10 +54,19 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Optionally assign a depot to a bank
 - View current holding value per depot
 - Record date-based quantity entries per security and depot
-- ISIN is shown next to the security name in the position form and table
+- ISIN and WKN are shown next to the security name; positions are sorted by ISIN by default
+- Sort positions by clicking the column headers; the choice is remembered per depot
+- For jointly owned depots, set an ownership share (see [Ownership Share](#ownership-share))
 - DKB and FondsDepotBank depots show a ⬇ import icon in the depot list for quick navigation to CSV import
 - Sorted alphabetically (case-insensitive) by bank, then depot name
 - "Last changed" column shows the date of the most recent quantity entry, highlighted in green when it's today
+
+### Ownership Share
+Accounts, depots and FinTS connections have an optional "Ownership share %" field for jointly owned assets (e.g. 50 for a joint account). The share is applied when a balance or quantity is saved, whether entered manually, imported from CSV or fetched by a sync — enter the full reported amount. Entries already saved are not changed. A share set on a FinTS connection is also applied to the accounts and depots already assigned to that bank.
+
+### Navigation
+- Row actions are collected in a ☰ actions menu in each table
+- After working on an entry and returning to the securities list, depot list, depot positions or start page, that row is highlighted and scrolled into view
 
 ### Update Mode
 An "Update" / "View" mode switch in the navbar helps track your daily update routine:
@@ -80,7 +91,7 @@ The statistics menu lists one entry per classification criterion (system and cus
 Monthly chart and table showing how total wealth developed over time, broken down into securities, accounts and coins. Values are calculated using recorded historical prices and quantities for each month-end date.
 
 ### Price History
-The price of each security on the 1st of every month is saved automatically. The price history is also viewable per security.
+The price of each security is saved on every price refresh and on the 1st of every month. The price history is viewable per security, where you can also add and delete prices manually. A manually entered price becomes the current price unless a newer entry exists.
 
 If a live price cannot be fetched (e.g. Yahoo Finance is temporarily unavailable), current-value calculations fall back to the most recently saved historical price instead of treating the position as valueless.
 
@@ -91,8 +102,10 @@ All values are stored and calculated in EUR internally. Exchange rates for non-E
 
 ## Automatic Sync
 
+All sync and import functions are collected in the **Import** menu, next to **Settings** in the navbar.
+
 ### BullionVault
-Navigate to **Settings → BullionVault** to set up the automatic sync. Enter your BullionVault username and password (the password is never stored). On each sync the app:
+Navigate to **Import → BullionVault** to set up the automatic sync. Enter your BullionVault username and password (the password is never stored). On each sync the app:
 - Creates a bank, currency accounts and vault depots (one per location) on first run
 - Updates cash balances and precious metal holdings in troy ounces
 - Shows a table of changed positions with old and new quantities
@@ -100,7 +113,7 @@ Navigate to **Settings → BullionVault** to set up the automatic sync. Enter yo
 Metal classification (Gold, Silver, Platinum) and vault location (e.g. Zurich, London) are read directly from the BullionVault API. Weights are returned in kilograms and converted to troy ounces automatically.
 
 ### Trade Republic
-Navigate to **Settings → Trade Republic** to set up the automatic sync. The integration uses Trade Republic's unofficial API and requires a two-step authentication (phone number + PIN → SMS OTP).
+Navigate to **Import → Trade Republic** to set up the automatic sync. The integration uses Trade Republic's unofficial API and requires a two-step authentication (phone number + PIN → SMS OTP).
 
 **AWS WAF token (one-time setup):**  
 Trade Republic blocks automated logins without a valid browser cookie. You need to obtain the `aws-waf-token` cookie once from Chrome DevTools:
@@ -117,11 +130,28 @@ The token is valid for days to weeks and only needs to be refreshed when logins 
 On each sync the app:
 - Creates a bank, cash account and securities depot on first run
 - Updates the EUR cash balance
-- Updates depot positions by ISIN; new securities are enriched via Yahoo Finance (name, symbol, type, allocation, distribution policy)
+- Updates depot positions by ISIN; new securities are enriched via Yahoo Finance (name, symbol, currency)
 - If a security with the same ISIN already exists (active or archived), it is reused rather than duplicated
 - Shows a table of changed positions with old and new quantities
 
 The PIN is never stored. The session token is not stored.
+
+### Interactive Brokers
+Navigate to **Import → Interactive Brokers**. The sync uses the Flex Web Service:
+1. In the IBKR Client Portal, open Reports → Flex Queries
+2. Create a Flex Query with the "Cash Report" and "Open Positions" sections (positions identified by ISIN)
+3. Generate a token under Reports → Flex Web Service
+4. Enter the token and Query ID in the app
+
+On each sync the app creates a bank, accounts and depot on first run, then updates cash balances and positions. The token is stored to allow later syncs.
+
+### FinTS (DKB, Norisbank, Consorsbank)
+Navigate to **Import → FinTS** to fetch account balances and depot holdings via FinTS/HBCI. Access is read-only: no transfers or orders are possible.
+1. Add a bank connection (BLZ, FinTS server URL, optional TAN method); suggested values are offered for the three banks — check them before first use
+2. Optionally link it to an existing bank, otherwise one is created on the first sync
+3. Start the sync with your user ID and PIN, and confirm with a TAN or in your banking app if the bank asks for it
+
+The PIN is never stored; the user ID is saved per connection to pre-fill the next sync. Connections can be deleted from the actions menu.
 
 ---
 
@@ -135,7 +165,7 @@ The PIN is never stored. The session token is not stored.
 
 ### How to import
 1. Export your depot positions as CSV from the bank's web interface
-2. In the app, navigate to **Depots** and click the ⬇ import icon next to the actions menu for the target depot (shown for DKB and FondsDepotBank depots)
+2. In the app, pick the depot under **Import → CSV Import**, or click the ⬇ import icon next to its actions menu under **Depots** (both available for DKB and FondsDepotBank depots)
 3. Select the format and upload the file
 
 The format is pre-selected automatically based on the depot or bank name. After the import a table shows which positions changed and by how much. Existing securities are matched by ISIN; new securities are enriched via Yahoo Finance. Only quantities that actually changed are written to the database.
@@ -152,6 +182,11 @@ All preferences are stored as cookies and persist across sessions.
 | Display Currency | Any 3-letter ISO currency code (e.g. EUR, USD, GBP, CHF) |
 
 When a non-EUR display currency is selected, the exchange rate is fetched on demand and all monetary values are converted automatically. Account balances always show both the display currency amount and the native account currency below it.
+
+---
+
+## Updates
+The app checks GitHub for a newer release at startup and daily at 09:00. If there is one, a badge appears next to **Info** in the **Settings** menu and the Info page offers a download link. Nothing is downloaded or installed automatically.
 
 ---
 
@@ -216,7 +251,7 @@ For exchange-traded precious metal securities, use the following Yahoo Finance s
 2. Enter name (e.g. *Gold*), symbol `GC=F`, currency `USD`
 3. Record holdings in troy ounces (`1 g = 0.03215 oz`)
 
-Any security with a symbol gets automatic price updates — classification (Kategorie, Wertpapierart, …) is independent and purely informational.
+Any security with a symbol gets automatic price updates — classification is independent and purely informational.
 
 The app converts the USD spot price to EUR automatically using the current exchange rate.
 
@@ -224,18 +259,8 @@ For **physical coins**, use the dedicated Coins section instead — weight is en
 
 ---
 
-## Paid Features (License Keys)
-
-The app is fully usable without a license (Community tier). A license key unlocks additional features:
-
-| Feature | Community | Licensed |
-|---------|-----------|----------|
-| Securities, accounts, depots, statistics, sync, CSV import | ✓ | ✓ |
-| Physical coin management | – | ✓ (`COINS`) |
-| Wittmann classification criterion | – | ✓ (`WITTMANN`) |
-| Self-defined custom criteria + all other system criteria (Index, Type, Allocation, Distribution Policy) | – | ✓ (`CUSTOM_CRITERIA`) |
-
-Enter a key under **Settings → License**; a lapsed or missing license never deletes data — it simply stops surfacing the gated features until a valid key is entered again. License keys are offline, cryptographically signed, and optionally time-limited.
+## Pricing
+All features are free to use, including physical coin management, custom classification criteria and the Wittmann criterion. No license key is needed.
 
 ---
 
