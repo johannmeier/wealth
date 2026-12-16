@@ -29,16 +29,8 @@ public class CsvImportController {
         Depot depot = depotService.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("depot", depot);
-        model.addAttribute("suggestedFormat", detectFormat(depot));
+        model.addAttribute("suggestedFormat", CsvImportService.detectFormat(depot));
         return "depots/import";
-    }
-
-    private String detectFormat(Depot depot) {
-        String name = (depot.getName() + " " +
-                       (depot.getBank() != null ? depot.getBank().getName() : "")).toLowerCase();
-        if (name.contains("dkb") || name.contains("deutsche kreditbank")) return "dkb";
-        if (name.contains("fondsdepot") || name.contains("fonds depot") || name.contains("fdb")) return "fdb";
-        return null;
     }
 
     @PostMapping
