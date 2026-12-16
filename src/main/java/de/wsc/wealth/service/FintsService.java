@@ -312,12 +312,6 @@ public class FintsService {
             HBCIUtils.init(props, callback);
             HBCIUtils.setParam("client.passport.default", "PinTan");
             HBCIUtils.setParam("client.passport.PinTan.init", "1");
-            // Verbose HBCI4Java protocol logging (raw segments incl. the actual BLZ/KIK sent) —
-            // forwarded to our logger at DEBUG via FintsCallback.log() below. HBCI4Java's own
-            // LogFilter still redacts PIN/secrets (added at FILTER_SECRETS=1) at the default
-            // "log.filter"=2 (FILTER_IDS); the BLZ is only registered at FILTER_MOST=3, so it
-            // stays visible — needed to diagnose "9110: Unbekanntes Kreditinstitut" failures.
-            HBCIUtils.setParam("log.loglevel.default", "5");
 
             // In-memory passport: no passport file is written to disk, nothing survives the dialog.
             passport = new HBCIPassportPinTanMemory(null);
@@ -861,11 +855,7 @@ public class FintsService {
 
         @Override
         public void log(String msg, int level, Date date, StackTraceElement trace) {
-            // Forwarded at DEBUG only — HBCIExecStatus/describeErrorChain already surface errors
-            // to the caller at WARN; this raw protocol trace is purely for diagnosing dialog
-            // failures whose HBCI-level cause isn't otherwise visible (see log.loglevel.default
-            // above).
-            log.debug("FinTS-Dialog {}: {}", processId, msg);
+            // Intentionally quiet; HBCIExecStatus already surfaces errors to the caller.
         }
 
         @Override
