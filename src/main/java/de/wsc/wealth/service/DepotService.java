@@ -75,7 +75,19 @@ public class DepotService {
 
     public Depot save(Depot depot) { return depotRepository.save(depot); }
 
-    public void delete(Long id) { depotRepository.deleteById(id); }
+    /**
+     * Deletes a depot together with its position history (AssetQuantity rows would otherwise
+     * block the delete via their foreign key). Coins that still live in the depot are real user
+     * data and are not removed implicitly.
+     */
+    public void delete(Long id) {
+        Depot depot = depotRepository.findById(id).orElseThrow();
+        if (!coinRepository.findByDepotOrderByMetalAscNameAscMintYearAsc(depot).isEmpty()) {
+            throw new IllegalStateException("Depot kann nicht gelöscht werden – es sind noch Münzen zugeordnet.");
+        }
+        quantityRepository.deleteAll(quantityRepository.findByDepotOrderByDateDesc(depot));
+        depotRepository.delete(depot);
+    }
 
     @Transactional(readOnly = true)
     public List<AssetQuantity> getQuantities(Long depotId) {

@@ -9,7 +9,8 @@
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <!-- Progress overlay shown while a sync/TAN-confirm request is in flight (both are blocking
-     server calls to the bank, up to ~30s) -->
+     server calls to the bank; usually ~30s, but a decoupled TAN-confirm can take minutes while
+     the backend polls for the user's in-app approval) -->
 <div id="fints-progress-overlay" style="display:none; position:fixed; inset:0; z-index:2000;
      background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
   <div class="card text-center p-4">
@@ -72,23 +73,28 @@
     <button type="button" class="btn-close" th:attr="aria-label=#{common.close}" data-bs-dismiss="alert"></button>
   </div>
 
-  <!-- TAN entry (shown after a dialog reported a TAN challenge) -->
+  <!-- TAN entry (shown after a dialog reported a TAN challenge); decoupled challenges (app push
+       confirmation, e.g. Consorsbank) need no typed code — the form just re-enters the blocking
+       wait on the backend, which keeps polling the bank internally until confirmed. -->
   <div class="card mb-4" th:if="${challenge != null}">
-    <div class="card-header" th:text="#{fints.tan.title}">TAN eingeben</div>
+    <div class="card-header"
+         th:text="${challenge.decoupled()} ? #{fints.tan.decoupled.title} : #{fints.tan.title}">TAN eingeben</div>
     <div class="card-body">
       <p class="text-muted small" th:text="${challenge.message()}">Von der Bank angeforderte TAN eingeben.</p>
       <img th:if="${challenge.imageBase64() != null}"
            th:src="@{'data:' + ${challenge.imageMimeType()} + ';base64,' + ${challenge.imageBase64()}}"
            class="img-fluid border mb-3" alt="TAN"/>
       <form th:action="@{/fints/submit-tan}" method="post" class="fints-async-form"
-            th:attr="data-progress-message=#{fints.progress.tan}">
+            th:attr="data-progress-message=${challenge.decoupled()} ? #{fints.progress.tan.decoupled} : #{fints.progress.tan}">
         <input type="hidden" name="processId" th:value="${challenge.processId()}"/>
-        <div class="mb-3">
+        <input type="hidden" name="tan" value="" th:if="${challenge.decoupled()}"/>
+        <div class="mb-3" th:unless="${challenge.decoupled()}">
           <label class="form-label" for="fints-tan" th:text="#{fints.tan.label}">TAN</label>
           <input type="text" id="fints-tan" name="tan" class="form-control"
                  inputmode="numeric" autocomplete="one-time-code" required autofocus/>
         </div>
-        <button type="submit" class="btn btn-primary" th:text="#{fints.tan.submit}">Bestätigen</button>
+        <button type="submit" class="btn btn-primary"
+                th:text="${challenge.decoupled()} ? #{fints.tan.decoupled.submit} : #{fints.tan.submit}">Bestätigen</button>
       </form>
     </div>
   </div>
@@ -130,7 +136,7 @@
                   <button type="button" class="dropdown-item"
                           th:attr="data-id=${c.id},data-blz=${c.blz},data-url=${c.fintsUrl},
                                     data-tan=${c.tanVerfahren},data-bank-id=${c.bank != null ? c.bank.id : ''},
-                                    data-ownership=${c.ownershipShare}"
+                                    data-ownership=${c.ownershipShare},data-hbci-version=${c.hbciVersion}"
                           onclick="startEditConfig(this)" th:text="#{common.edit}">Bearbeiten</button>
                 </li>
                 <li>
@@ -201,7 +207,8 @@
                 th:text="${d.bankName()}"
                 th:attr="onclick=|document.getElementById('fints-blz').value='${d.blz()}';
                          document.getElementById('fints-url').value='${d.fintsUrl()}';
-                         document.getElementById('fints-config-tan').value='${d.tanVerfahren()}';|">
+                         document.getElementById('fints-config-tan').value='${d.tanVerfahren()}';
+                         document.getElementById('fints-hbci-version').value='${d.hbciVersion()}';|">
         </button>
       </div>
       <form th:action="@{/fints/config}" method="post">
@@ -218,6 +225,13 @@
           <label class="form-label" for="fints-config-tan" th:text="#{fints.config.tan-verfahren}">TAN-Verfahren</label>
           <input type="text" id="fints-config-tan" name="tanVerfahren" class="form-control"/>
           <div class="form-text" th:text="#{fints.config.tan-verfahren.hint}">Optional.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="fints-hbci-version" th:text="#{fints.config.hbci-version}">FinTS-Version</label>
+          <select id="fints-hbci-version" name="hbciVersion" class="form-select">
+            <option value="300" th:text="#{fints.config.hbci-version.300}">FinTS 3.0</option>
+          </select>
+          <div class="form-text" th:text="#{fints.config.hbci-version.hint}">Von der Bank vorgegeben, siehe FinTS.md.</div>
         </div>
         <div class="mb-3">
           <label class="form-label" for="fints-bank" th:text="#{fints.config.bank}">Bank</label>
@@ -255,6 +269,7 @@
     document.getElementById('fints-config-tan').value = btn.dataset.tan || '';
     document.getElementById('fints-bank').value = btn.dataset.bankId || '';
     document.getElementById('fints-ownership').value = btn.dataset.ownership || '';
+    document.getElementById('fints-hbci-version').value = btn.dataset.hbciVersion || '300';
     document.getElementById('fints-config-header').textContent = labelEditConfig;
     document.getElementById('fints-config-cancel').style.display = '';
     document.getElementById('fints-config-header').scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -267,6 +282,7 @@
     document.getElementById('fints-config-tan').value = '';
     document.getElementById('fints-bank').value = '';
     document.getElementById('fints-ownership').value = '';
+    document.getElementById('fints-hbci-version').value = '300';
     document.getElementById('fints-config-header').textContent = labelNewConfig;
     document.getElementById('fints-config-cancel').style.display = 'none';
   }

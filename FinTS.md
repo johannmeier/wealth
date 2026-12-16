@@ -93,23 +93,51 @@ FinTS-Zugang-Antrag gegenprüfen.
 |---|---|---|---|---|---|
 | Norisbank | `https://fints.norisbank.de/` | nicht bestätigt | Filial- + Kontonummer (z. B. `4311234567`) oder selbstgewählte norisbank-ID; User-ID-Feld leer lassen | identisch zum normalen Online-Banking-PIN/TAN — vermutlich photoTAN/BestSign (siehe Recherche), aber abhängig davon, was beim Nutzer aktiv konfiguriert ist | **vom Nutzer bestätigt** (offizielle norisbank-Angaben), BLZ muss gegen Software-Vorschlag geprüft werden |
 | DKB | `https://fints.dkb.de/fints` (seit 11/2024) | **FinTS 3.0** | Anmeldename (Kunden-ID leer lassen) | **DKB-App (decoupled)** | **vom Nutzer bestätigt** (offizielle DKB-Angaben) — siehe Blocker unten |
-| Consorsbank | `https://brokerage-hbci.consorsbank.de/hbci` | FinTS ≥ 4.0 | Kontonummer + 3-stellige Berechtigtennummer, z. B. `900123456001` | **weiterhin unklar** — Bank-Doku sagt nur "bei jedem Login TAN-Pflicht", ohne Verfahren zu benennen | URL/Format vom Nutzer bestätigt, TAN-Verfahren offen |
+| Consorsbank | `https://brokerage-hbci.consorsbank.de/hbci`, **BLZ 76030080** (siehe Korrektur unten, NICHT die Konto-BLZ 76330000) | **FinTS 3.0** (siehe Korrektur unten) | Kontonummer + 3-stellige Berechtigtennummer, z. B. `900123456001` | **901 "Consorsbank/myPrivateBank App"** (decoupled, Push-Bestätigung in der Consorsbank-App, kein Code zum Eintippen) | URL/Format vom Nutzer bestätigt, TAN-Verfahren per Recherche bestätigt (2026-12) |
 
 BLZ/BIC sind allgemein bekannte, aber weiterhin nicht verifizierte Werte — vor
 Verwendung aus einer verlässlichen Quelle (z. B. Kontoauszug, Bank-Website)
 bestätigen.
 
-### ⚠️ Bekannter Blocker: DKB "decoupled"-TAN (Stand: Implementierungsstand aus Schritt 3–5)
-Der aktuelle Implementierungsstand (`hbci4j-core:4.0.0` von Maven Central) unterstützt
-`NEED_PT_DECOUPLED` **nicht** — dieser Callback-Typ existiert nur im GitHub-Master
-von hbci4j/hbci4java, nicht im veröffentlichten Release-Jar (per Bytecode-Grep
-verifiziert). Da DKB laut offizieller Doku genau dieses Verfahren ("DKB-App
-(decoupled)") als Sicherheitsmedium vorschreibt, wird der DKB-Abruf mit dem
-aktuellen Stand vermutlich fehlschlagen bzw. auf einen generischen Fehlerpfad
-laufen. Vor dem DKB-Live-Test klären: gibt es eine neuere hbci4j-core-Version mit
-`NEED_PT_DECOUPLED`-Support, oder muss das selbst nachgezogen werden (z. B. gegen
-den GitHub-Master bauen)? Das betrifft nur DKB — Norisbank (photoTAN) und
-Consorsbank sind von dieser Lücke nicht betroffen.
+### ✅ Gelöst (2026-12): Decoupled-TAN (betraf DKB und Consorsbank)
+`hbci4j-core` wurde auf `4.1.18` angehoben (vorher `4.0.0`). Diese Version enthält
+den Callback `NEED_PT_DECOUPLED_RETRY` sowie das vollständige, automatische
+Status-Polling für Prozess-Variante 2 Schritt "S" (Decoupled) — HBCI4Java wartet
+und wiederholt die Statusabfrage selbst anhand der von der Bank per BPD
+vorgegebenen Intervalle/Obergrenzen, Feature-Flag `PINTAN_DECOUPLED_REFRESH`
+ist standardmäßig aktiv. `FintsService.FintsCallback` behandelt diesen Callback
+jetzt: beim ersten Mal wird eine informative, eingabelose "Challenge"
+(`TanChallenge.decoupled() == true`) an die UI gemeldet, die Bank-Bestätigung
+läuft danach im Hintergrund weiter, bis `handle.execute()` zurückkehrt. Betrifft
+sowohl DKB ("DKB-App (decoupled)") als auch Consorsbank (TAN-Verfahren 901).
+Noch ungetestet: ob ein einzelner Sync bei mehreren TAN-pflichtigen
+Geschäftsvorfällen (HKSAL/HKWPD) mehr als eine Push-Bestätigung in der Banking-App
+auslöst — die bestehende HTTP-Wartezeit (`TAN_WAIT` = 10 Minuten) deckt das so
+oder so ab, ohne dass der Nutzer erneut etwas in der Wealth-App tun muss.
+
+### ⚠️ Korrektur (2026-12): Consorsbank braucht FinTS 3.0, nicht 4.0
+Der ursprüngliche Eintrag "FinTS ≥ 4.0" in der Tabelle oben war eine Fehllesung
+der Consorsbank-Doku. FinTS 4.0 wurde am Markt nie eingeführt (Quelle: DK/Wikipedia
+— Banken blieben bei FinTS 3.0), und HBCI4Java hat in keiner geprüften Version
+(3.x bis 4.1.18) jemals eine `hbci-400.xml`-Syntaxdatei mitgeliefert — die Auswahl
+von `HBCIVersion.HBCI_400` scheitert sofort mit "can not load syntaxfile
+hbci-400.xml", noch bevor irgendeine Bank kontaktiert wird. Der `BankDefault`-Eintrag
+für Consorsbank in `FintsService.java` wurde auf `HBCIVersion.HBCI_300` korrigiert,
+die Option "FinTS 4.0" wurde aus dem Auswahlfeld in `settings.html` entfernt.
+Bestehende, bereits gespeicherte Consorsbank-Verbindungen mit `hbciVersion=400`
+müssen in der UI einmal neu gespeichert werden (jetzt einzige Option: FinTS 3.0).
+
+### ⚠️ Korrektur (2026-12): Consorsbank-BLZ für HBCI ist 76030080, nicht 76330000
+Nachdem der FinTS-4.0-Fehler behoben war, scheiterte der Verbindungsaufbau weiter
+mit `9110: Unbekanntes Kreditinstitut` / `9800: Der Dialog wurde abgebrochen` beim
+Sysid-Abruf. Ursache: der `BankDefault`-Eintrag verwendete BLZ `76330000` — das ist
+die auf Kontoauszügen/IBAN sichtbare BLZ, aber nicht die BLZ, die Consorsbank in der
+HBCI-Anmeldung selbst erwartet. HBCI4Java bringt die korrekte BLZ bereits in seiner
+eigenen Bankenliste (`blz.properties`) mit: `76030080`, mit exakt derselben FinTS-URL
+und `HBCI_300` — das bestätigt beide Korrekturen (BLZ und Version) gegenseitig.
+`BankDefault` in `FintsService.java` wurde entsprechend auf `76030080` korrigiert.
+Bereits gespeicherte Consorsbank-Verbindungen mit der alten BLZ müssen in der UI
+einmal mit der korrekten BLZ neu gespeichert werden.
 
 ## Operative Voraussetzung (Stand August 2026)
 **Bei allen drei Banken ist kein separater FinTS-Antrag nötig** — Zugang

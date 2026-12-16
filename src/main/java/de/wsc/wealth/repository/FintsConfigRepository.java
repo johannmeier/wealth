@@ -6,4 +6,5 @@ import java.util.Optional;
 
 public interface FintsConfigRepository extends JpaRepository<FintsConfig, Long> {
     Optional<FintsConfig> findByBlz(String blz);
+    Optional<FintsConfig> findByBankId(Long bankId);
 }

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -74,7 +75,7 @@ class FintsServiceTest {
         when(depotRepository.findByBankIdOrderByNameAsc(5L)).thenReturn(List.of(depot));
         when(depotRepository.save(any(Depot.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        fintsService.saveConfig(1L, "12030000", "https://fints.example/fints", null, null, new BigDecimal("50"));
+        fintsService.saveConfig(1L, "12030000", "https://fints.example/fints", null, null, new BigDecimal("50"), null);
 
         assertThat(account.getOwnershipShare()).isEqualByComparingTo("50");
         assertThat(depot.getOwnershipShare()).isEqualByComparingTo("50");
@@ -91,10 +92,48 @@ class FintsServiceTest {
         when(configRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(configRepository.save(any(FintsConfig.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        fintsService.saveConfig(1L, "12030000", "https://fints.example/fints", null, null, null);
+        fintsService.saveConfig(1L, "12030000", "https://fints.example/fints", null, null, null, null);
 
         verify(accountRepository, never()).findByBankIdOrderByAccountNumberAsc(any());
         verify(depotRepository, never()).findByBankIdOrderByNameAsc(any());
+    }
+
+    @Test
+    void saveConfig_withBankAlreadyLinkedToAnotherConfig_throwsFriendlyError() {
+        Bank bank = new Bank();
+        bank.setId(1L);
+        bank.setName("Norisbank");
+        when(bankRepository.findById(1L)).thenReturn(Optional.of(bank));
+
+        FintsConfig other = new FintsConfig();
+        other.setBlz("76020070");
+        org.springframework.test.util.ReflectionTestUtils.setField(other, "id", 99L);
+        when(configRepository.findByBankId(1L)).thenReturn(Optional.of(other));
+
+        assertThatThrownBy(() ->
+            fintsService.saveConfig(null, "80020070", "https://brokerage-hbci.consorsbank.de/hbci", null, 1L, null, null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("76020070");
+
+        verify(configRepository, never()).save(any(FintsConfig.class));
+    }
+
+    @Test
+    void saveConfig_editingConfigThatAlreadyOwnsBank_doesNotThrow() {
+        Bank bank = new Bank();
+        bank.setId(1L);
+        bank.setName("Norisbank");
+        when(bankRepository.findById(1L)).thenReturn(Optional.of(bank));
+
+        FintsConfig existing = new FintsConfig();
+        org.springframework.test.util.ReflectionTestUtils.setField(existing, "id", 7L);
+        when(configRepository.findById(7L)).thenReturn(Optional.of(existing));
+        when(configRepository.findByBankId(1L)).thenReturn(Optional.of(existing));
+        when(configRepository.save(any(FintsConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        fintsService.saveConfig(7L, "12030000", "https://fints.example/fints", null, 1L, null, null);
+
+        verify(configRepository).save(existing);
     }
 
     @Test
@@ -363,5 +402,66 @@ class FintsServiceTest {
         q.setDate(LocalDate.now().minusDays(1));
         q.setQuantity(qty);
         return q;
+    }
+
+    @Test
+    void persistData_withoutReportedIban_matchesExistingAccountByAccountNumberSuffixOfIban() {
+        FintsConfig config = configWithoutBank();
+        Bank bank = new Bank();
+        bank.setId(2L);
+        bank.setName("DKB");
+        config.setBank(bank);
+        when(configRepository.save(any(FintsConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Account existing = new Account();
+        existing.setId(10L);
+        existing.setAccountNumber("DE89 1203 0000 0123 4567 89");
+        existing.setIban("DE89 1203 0000 0123 4567 89");
+        existing.setCurrency("EUR");
+        when(accountRepository.findByBankIdOrderByAccountNumberAsc(2L)).thenReturn(List.of(existing));
+        when(balanceRepository.findByAccountAndDate(existing, LocalDate.now())).thenReturn(Optional.empty());
+        when(balanceRepository.save(any(AccountBalance.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        RawFintsResult raw = new RawFintsResult(
+            List.of(new RawBalance("0123456789", null, "EUR", new BigDecimal("500.00"))),
+            Collections.emptyList());
+
+        SyncResult result = fintsService.persistData(config, raw);
+
+        assertThat(result.newAccounts()).isEmpty();
+        verify(accountRepository, never()).save(any(Account.class));
+    }
+
+    @Test
+    void persistData_withSingleReportedDepotAndSingleExistingDepot_reusesExistingDepot() {
+        FintsConfig config = configWithoutBank();
+        Bank bank = new Bank();
+        bank.setId(5L);
+        bank.setName("DKB");
+        config.setBank(bank);
+        when(configRepository.save(any(FintsConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Depot existing = new Depot();
+        existing.setId(3L);
+        existing.setName("DKB");
+        existing.setBank(bank);
+        when(depotRepository.findByBankIdOrderByNameAsc(5L)).thenReturn(List.of(existing));
+
+        Asset asset = new Asset();
+        asset.setId(40L);
+        asset.setIsin("DE0000000001");
+        asset.setName("Fund A");
+        when(assetRepository.findFirstByIsinAndArchivedFalse("DE0000000001")).thenReturn(Optional.of(asset));
+        when(quantityRepository.findFirstByAssetAndDepotOrderByDateDesc(any(), any())).thenReturn(Optional.empty());
+        when(quantityRepository.findByAssetAndDepotAndDate(any(), any(), any())).thenReturn(Optional.empty());
+        when(quantityRepository.save(any(AssetQuantity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        RawFintsResult raw = new RawFintsResult(
+            Collections.emptyList(),
+            List.of(new RawPosition("501631766", "DE0000000001", "Fund A", new BigDecimal("3"))));
+
+        fintsService.persistData(config, raw);
+
+        verify(depotRepository, never()).save(any(Depot.class));
     }
 }
