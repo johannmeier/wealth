@@ -36,7 +36,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr th:each="pos : ${positions}">
+      <tr th:each="pos : ${positions}" th:attr="data-id=${pos.type + '-' + pos.id}">
         <td th:text="${pos.name}"></td>
         <td th:if="${licensedAnyCriteria}">
           <span th:each="b : ${pos.type == 'ACCOUNT' ? accountPropertyBadges.get(pos.id) : assetPropertyBadges.get(pos.id)}"
@@ -47,11 +47,11 @@
         <td>
           <th:block th:if="${pos.type != 'ACCOUNT' and depotsByAsset.get(pos.id) != null and !depotsByAsset.get(pos.id).isEmpty()}">
             <span th:each="entry, i : ${depotsByAsset.get(pos.id)}">
-              <a th:href="@{/depots/{id}/positions(id=${entry.key},returnUrl='/')}" th:text="${entry.value}"></a><span th:unless="${i.last}">, </span>
+              <a th:href="@{/depots/{id}/positions(id=${entry.key},returnUrl='/')}" data-remember th:text="${entry.value}"></a><span th:unless="${i.last}">, </span>
             </span>
           </th:block>
           <a th:if="${pos.type == 'ACCOUNT'}"
-             th:href="@{/accounts/{id}/balances(id=${pos.id},returnUrl='/')}"
+             th:href="@{/accounts/{id}/balances(id=${pos.id},returnUrl='/')}" data-remember
              th:text="#{page.accounts.balances.title}">Salden</a>
           <span th:unless="${pos.type == 'ACCOUNT' or (pos.type != 'ACCOUNT' and depotsByAsset.get(pos.id) != null and !depotsByAsset.get(pos.id).isEmpty())}"
                 th:text="${pos.depotName ?: '-'}"></span>
@@ -70,5 +70,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/row-highlight.js}"></script>
+<script>wealthRowHighlight('index');</script>
 </body>
 </html>
