@@ -99,3 +99,6 @@ body:not(.wealth-update-mode) .wealth-update-col {
     border-color: var(--bs-body-color);
     box-shadow: 0 0 0 2px var(--bs-body-bg);
 }
+
+.sort-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; user-select: none; cursor: pointer; }
+.sort-btn:hover { text-decoration: underline; }
