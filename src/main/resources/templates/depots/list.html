@@ -37,7 +37,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr th:each="d : ${depots}">
+      <tr th:each="d : ${depots}" th:attr="data-id=${d.id}">
         <td class="wealth-update-col">
           <input type="checkbox" class="form-check-input"
                  th:attr="data-update-id='depot:' + ${d.id},
@@ -108,5 +108,7 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/row-highlight.js}"></script>
+<script>wealthRowHighlight('depots');</script>
 </body>
 </html>
