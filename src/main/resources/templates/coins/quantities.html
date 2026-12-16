@@ -52,10 +52,19 @@
               <td th:text="${#temporals.format(q.date, 'dd.MM.yyyy')}"></td>
               <td class="text-end" th:text="${q.quantity}"></td>
               <td>
-                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
-                        data-bs-target="#coin-quantity-delete-modal"
-                        th:attr="onclick=|document.getElementById('coin-quantity-delete-form').action='@{/coins/{id}/quantities/{qid}/delete(id=${coin.id},qid=${q.id})}';|"
-                        th:text="#{common.delete}">Löschen</button>
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-outline-secondary" type="button"
+                          data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                          th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"
+                              data-bs-target="#coin-quantity-delete-modal"
+                              th:attr="onclick=|document.getElementById('coin-quantity-delete-form').action='@{/coins/{id}/quantities/{qid}/delete(id=${coin.id},qid=${q.id})}';|"
+                              th:text="#{common.delete}">Löschen</button>
+                    </li>
+                  </ul>
+                </div>
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(quantities)}">

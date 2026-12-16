@@ -55,11 +55,20 @@
                     <span th:unless="${accountValuesEur.containsKey(a.id)}" class="text-muted">—</span>
                   </td>
                   <td class="text-end">
-                    <div class="d-flex gap-2 justify-content-end">
-                      <a th:href="@{/accounts/{id}/edit(id=${a.id})}" class="btn btn-sm btn-outline-secondary" th:text="#{common.edit}">Bearbeiten</a>
-                      <form th:action="@{/banks/{bid}/accounts/{aid}/remove(bid=${bank.id},aid=${a.id})}" method="post">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" th:text="#{common.remove}">Entfernen</button>
-                      </form>
+                    <div class="dropdown">
+                      <button class="btn btn-sm btn-outline-secondary" type="button"
+                              data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                              th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                      <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                          <a class="dropdown-item" th:href="@{/accounts/{id}/edit(id=${a.id})}" th:text="#{common.edit}">Bearbeiten</a>
+                        </li>
+                        <li>
+                          <form th:action="@{/banks/{bid}/accounts/{aid}/remove(bid=${bank.id},aid=${a.id})}" method="post">
+                            <button type="submit" class="dropdown-item text-danger" th:text="#{common.remove}">Entfernen</button>
+                          </form>
+                        </li>
+                      </ul>
                     </div>
                   </td>
                 </tr>
@@ -108,11 +117,20 @@
                           th:text="${val != null} ? ${#numbers.formatDecimal(val.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency} : '—'"></span>
                   </td>
                   <td class="text-end">
-                    <div class="d-flex gap-2 justify-content-end">
-                      <a th:href="@{/depots/{id}/edit(id=${d.id})}" class="btn btn-sm btn-outline-secondary" th:text="#{common.edit}">Bearbeiten</a>
-                      <form th:action="@{/banks/{bid}/depots/{did}/remove(bid=${bank.id},did=${d.id})}" method="post">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" th:text="#{common.remove}">Entfernen</button>
-                      </form>
+                    <div class="dropdown">
+                      <button class="btn btn-sm btn-outline-secondary" type="button"
+                              data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                              th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                      <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                          <a class="dropdown-item" th:href="@{/depots/{id}/edit(id=${d.id})}" th:text="#{common.edit}">Bearbeiten</a>
+                        </li>
+                        <li>
+                          <form th:action="@{/banks/{bid}/depots/{did}/remove(bid=${bank.id},did=${d.id})}" method="post">
+                            <button type="submit" class="dropdown-item text-danger" th:text="#{common.remove}">Entfernen</button>
+                          </form>
+                        </li>
+                      </ul>
                     </div>
                   </td>
                 </tr>

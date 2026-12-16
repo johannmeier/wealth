@@ -54,10 +54,19 @@
                 </form>
               </td>
               <td>
-                <button th:if="${o.deletable}" type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
-                        data-bs-target="#criteria-option-delete-modal"
-                        th:attr="onclick=|document.getElementById('criteria-option-delete-form').action='@{/criteria/{id}/options/{oid}/delete(id=${definition.id},oid=${o.id})}';|"
-                        th:text="#{common.delete}">Löschen</button>
+                <div class="dropdown" th:if="${o.deletable}">
+                  <button class="btn btn-sm btn-outline-secondary" type="button"
+                          data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                          th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"
+                              data-bs-target="#criteria-option-delete-modal"
+                              th:attr="onclick=|document.getElementById('criteria-option-delete-form').action='@{/criteria/{id}/options/{oid}/delete(id=${definition.id},oid=${o.id})}';|"
+                              th:text="#{common.delete}">Löschen</button>
+                    </li>
+                  </ul>
+                </div>
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(options)}">
