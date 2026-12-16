@@ -37,6 +37,11 @@
         <input type="text" th:field="*{isin}" class="form-control" placeholder="DE0001234567"/>
       </div>
       <div class="col mb-3">
+        <label class="form-label" for="wkn" th:text="#{col.wkn}">WKN</label>
+        <input type="text" th:field="*{wkn}" class="form-control" placeholder="A1B2C3"
+               maxlength="6" pattern="[A-Za-z0-9]{6}" th:title="#{form.wkn-hint}"/>
+      </div>
+      <div class="col mb-3">
         <label class="form-label">Symbol (Yahoo Finance)</label>
         <input type="text" th:field="*{symbol}" class="form-control" placeholder="AAPL, GC=F"/>
       </div>

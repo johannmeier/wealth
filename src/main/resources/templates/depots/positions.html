@@ -68,9 +68,11 @@
               <td th:text="${#temporals.format(q.date, 'dd.MM.yyyy')}"></td>
               <td>
                 <a th:href="@{/assets/{id}/edit(id=${q.asset.id})}" th:text="${q.asset.name}"></a>
-                <br th:if="${q.asset.isin != null and !q.asset.isin.isEmpty()}"/>
-                <small th:if="${q.asset.isin != null and !q.asset.isin.isEmpty()}"
+                <br th:if="${!#strings.isEmpty(q.asset.isin) or q.asset.wkn != null}"/>
+                <small th:if="${!#strings.isEmpty(q.asset.isin)}"
                        class="text-muted" th:text="${q.asset.isin}"></small>
+                <small th:if="${!#strings.isEmpty(q.asset.isin) and q.asset.wkn != null}" class="text-muted">&middot;</small>
+                <small th:if="${q.asset.wkn != null}" class="text-muted" th:text="'WKN ' + ${q.asset.wkn}"></small>
               </td>
               <td class="text-end" th:text="${#numbers.formatDecimal(q.quantity, 1, 'DEFAULT', 4, 'DEFAULT')}"></td>
               <td class="text-end">
