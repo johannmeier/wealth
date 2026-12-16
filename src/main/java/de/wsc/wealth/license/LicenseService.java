@@ -30,6 +30,9 @@ public class LicenseService {
 
     private final LicensePayload payload;
 
+    /** The paywall is switched off: every feature is available without a license key. */
+    private boolean paywallEnabled = false;
+
     public LicenseService() {
         this.payload = parse(readLicenseKeyFromConfig()).orElse(null);
     }
@@ -40,7 +43,12 @@ public class LicenseService {
     }
 
     public boolean isFeatureEnabled(String feature) {
-        return payload != null && !payload.isExpired() && payload.features().contains(feature);
+        return !paywallEnabled
+            || (payload != null && !payload.isExpired() && payload.features().contains(feature));
+    }
+
+    public boolean isPaywallEnabled() {
+        return paywallEnabled;
     }
 
     /**

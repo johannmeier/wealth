@@ -52,6 +52,7 @@ public class CurrencyAdvice {
             .toList();
         model.addAttribute("navImportDepots", importDepots);
         model.addAttribute("importDepotIds", importDepots.stream().map(Depot::getId).collect(Collectors.toSet()));
+        model.addAttribute("paywallEnabled", licenseService.isPaywallEnabled());
         model.addAttribute("licensedCoins", licenseService.isFeatureEnabled(LicenseFeature.COINS));
         // Gates full criteria management (/criteria, "+ Neu"): custom-criteria creation and the
         // other system criteria, but not the Wittmann-only criterion.
