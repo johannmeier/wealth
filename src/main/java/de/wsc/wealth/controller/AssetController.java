@@ -7,6 +7,7 @@ import de.wsc.wealth.service.AssetService;
 import de.wsc.wealth.service.ExchangeRateService;
 import de.wsc.wealth.service.PriceService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -153,6 +154,27 @@ public class AssetController {
         model.addAttribute("priceHistory", history);
         model.addAttribute("historyEurPrices", historyEurPrices);
         return "assets/price-history";
+    }
+
+    @PostMapping("/{id}/price-history/save")
+    public String savePrice(@PathVariable Long id,
+                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                            @RequestParam BigDecimal price,
+                            RedirectAttributes ra) {
+        try {
+            assetService.savePrice(id, date, price);
+            ra.addFlashAttribute("success", "Kurs gespeichert.");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/assets/" + id + "/price-history";
+    }
+
+    @PostMapping("/{id}/price-history/{priceId}/delete")
+    public String deletePrice(@PathVariable Long id, @PathVariable Long priceId, RedirectAttributes ra) {
+        assetService.deletePrice(id, priceId);
+        ra.addFlashAttribute("success", "Kurs gelöscht.");
+        return "redirect:/assets/" + id + "/price-history";
     }
 
     @PostMapping("/{id}/refresh-price")
