@@ -19,7 +19,7 @@
       <div class="card">
         <div class="card-header" id="formHeader" th:text="#{page.depots.positions.new}">Neuer Bestand</div>
         <div class="card-body">
-          <form th:action="@{/depots/{id}/positions/save(id=${depot.id})}" method="post">
+          <form id="positionForm" th:action="@{/depots/{id}/positions/save(id=${depot.id})}" method="post">
             <input type="hidden" name="quantityId" id="quantityId" value=""/>
             <div class="mb-3">
               <label class="form-label" for="assetId" th:text="#{form.security}">Wertpapier</label>
@@ -69,10 +69,12 @@
           </thead>
           <tbody>
             <tr th:each="q : ${quantities}" class="sort-row"
-                th:attr="data-date=${q.date},data-name=${q.asset.name},data-isin=${q.asset.isin},data-wkn=${q.asset.wkn},data-quantity=${q.quantity},data-value=${positionValues.get(q.id)}">
+                th:attr="data-id=${q.asset.id},data-date=${q.date},data-name=${q.asset.name},data-isin=${q.asset.isin},data-wkn=${q.asset.wkn},data-quantity=${q.quantity},data-value=${positionValues.get(q.id)}">
               <td th:text="${#temporals.format(q.date, 'dd.MM.yyyy')}"></td>
               <td>
-                <a th:href="@{/assets/{id}/edit(id=${q.asset.id})}" th:text="${q.asset.name}"></a>
+                <a th:with="backUrl=@{/depots/{id}/positions(id=${depot.id},returnUrl=${returnUrl})}"
+                   th:href="@{/assets/{id}/edit(id=${q.asset.id},returnUrl=${backUrl})}" data-remember
+                   th:text="${q.asset.name}"></a>
                 <br th:if="${!#strings.isEmpty(q.asset.isin) or q.asset.wkn != null}"/>
                 <small th:if="${!#strings.isEmpty(q.asset.isin)}"
                        class="text-muted" th:text="${q.asset.isin}"></small>
@@ -167,7 +169,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/table-sort.js}"></script>
+<script th:src="@{/js/row-highlight.js}"></script>
 <script th:inline="javascript">
+  const highlight = wealthRowHighlight('positions-' + /*[[${depot.id}]]*/ 0);
+  // after saving, show the saved position
+  document.getElementById('positionForm').addEventListener('submit', function () {
+    highlight.remember(document.getElementById('assetId').value);
+  });
+
   const todayIso = /*[[${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}]]*/ '';
   const labelNewPosition = /*[[#{page.depots.positions.new}]]*/ 'Neuer Bestand';
   const labelEditPosition = /*[[#{page.depots.positions.edit}]]*/ 'Bestand bearbeiten';
