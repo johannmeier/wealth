@@ -189,12 +189,30 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:inline="javascript">
 (function () {
-  var id = /*[[${highlightId}]]*/ null;
-  if (!id) return;
-  var row = document.querySelector('tr[data-id="' + id + '"]');
-  if (!row) return;
-  row.classList.add('row-highlight');
-  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Remembers the asset whose actions menu was used, so it can be highlighted again however the
+  // user gets back to this list (back/cancel link, browser back, navbar).
+  var KEY = 'wealth-assets-last-action';
+  var serverId = /*[[${highlightId}]]*/ null;
+
+  document.querySelectorAll('tr[data-id] .dropdown-menu').forEach(function (menu) {
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('.dropdown-item')) {
+        sessionStorage.setItem(KEY, menu.closest('tr').dataset.id);
+      }
+    });
+  });
+
+  // pageshow also fires when the browser restores the page from its back/forward cache
+  window.addEventListener('pageshow', function () {
+    var id = sessionStorage.getItem(KEY) || serverId;
+    sessionStorage.removeItem(KEY);
+    if (!id) return;
+    var row = document.querySelector('tr[data-id="' + id + '"]');
+    if (!row) return;
+    document.querySelectorAll('.row-highlight').forEach(function (r) { r.classList.remove('row-highlight'); });
+    row.classList.add('row-highlight');
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 })();
 </script>
 </body>
