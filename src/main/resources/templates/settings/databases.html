@@ -26,10 +26,18 @@
               <span th:if="${db == currentDb}" class="badge bg-success ms-2" th:text="#{page.databases.active}">aktiv</span>
             </td>
             <td class="text-end">
-              <button th:if="${db != currentDb}" type="button" class="btn btn-sm btn-outline-primary"
-                      data-bs-toggle="modal" data-bs-target="#db-switch-modal"
-                      th:attr="onclick=|document.getElementById('db-switch-name').value='${db}';|"
-                      th:text="#{page.databases.switch}">Wechseln</button>
+              <div class="dropdown" th:if="${db != currentDb}">
+                <button class="btn btn-sm btn-outline-secondary" type="button"
+                        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                        th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#db-switch-modal"
+                            th:attr="onclick=|document.getElementById('db-switch-name').value='${db}';|"
+                            th:text="#{page.databases.switch}">Wechseln</button>
+                  </li>
+                </ul>
+              </div>
             </td>
           </tr>
           <tr th:if="${#lists.isEmpty(databases)}">

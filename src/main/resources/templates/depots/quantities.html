@@ -59,10 +59,19 @@
               <td th:text="${#temporals.format(q.date, 'dd.MM.yyyy')}"></td>
               <td class="text-end" th:text="${#numbers.formatDecimal(q.quantity, 1, 'DEFAULT', 4, 'DEFAULT')}"></td>
               <td>
-                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
-                        data-bs-target="#asset-quantity-delete-modal"
-                        th:attr="onclick=|document.getElementById('asset-quantity-delete-form').action='@{/depots/{depotId}/positions/{assetId}/quantities/{qid}/delete(depotId=${depot.id},assetId=${asset.id},qid=${q.id})}';|"
-                        th:text="#{common.delete}">Löschen</button>
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-outline-secondary" type="button"
+                          data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                          th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"
+                              data-bs-target="#asset-quantity-delete-modal"
+                              th:attr="onclick=|document.getElementById('asset-quantity-delete-form').action='@{/depots/{depotId}/positions/{assetId}/quantities/{qid}/delete(depotId=${depot.id},assetId=${asset.id},qid=${q.id})}';|"
+                              th:text="#{common.delete}">Löschen</button>
+                    </li>
+                  </ul>
+                </div>
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(quantities)}">

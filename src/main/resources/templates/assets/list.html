@@ -142,14 +142,25 @@
               <small th:if="${s.wkn != null and !#strings.isEmpty(s.symbol)}">&middot;</small>
               <span th:text="${!#strings.isEmpty(s.symbol)} ? ${s.symbol} : (${s.wkn == null} ? '-' : '')"></span>
             </td>
-            <td class="d-flex gap-2">
-              <form th:action="@{/assets/{id}/restore(id=${s.id})}" method="post" class="d-inline">
-                <button type="submit" class="btn btn-sm btn-outline-success" th:text="#{common.restore}">Wiederherstellen</button>
-              </form>
-              <button th:if="${deletableIds.contains(s.id)}" type="button" class="btn btn-sm btn-outline-danger"
-                      data-bs-toggle="modal" data-bs-target="#asset-hard-delete-modal"
-                      th:attr="onclick=|document.getElementById('asset-hard-delete-form').action='@{/assets/{id}/hard-delete(id=${s.id})}';|"
-                      th:text="#{common.delete}">Löschen</button>
+            <td class="text-end">
+              <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary" type="button"
+                        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                        th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <form th:action="@{/assets/{id}/restore(id=${s.id})}" method="post">
+                      <button type="submit" class="dropdown-item" th:text="#{common.restore}">Wiederherstellen</button>
+                    </form>
+                  </li>
+                  <li th:if="${deletableIds.contains(s.id)}">
+                    <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"
+                            data-bs-target="#asset-hard-delete-modal"
+                            th:attr="onclick=|document.getElementById('asset-hard-delete-form').action='@{/assets/{id}/hard-delete(id=${s.id})}';|"
+                            th:text="#{common.delete}">Löschen</button>
+                  </li>
+                </ul>
+              </div>
             </td>
           </tr>
         </tbody>
