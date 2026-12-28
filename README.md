@@ -148,6 +148,13 @@ Navigate to **Import → Interactive Brokers**. The sync uses the Flex Web Servi
 
 On each sync the app creates a bank, accounts and depot on first run, then updates cash balances and positions. The token is stored to allow later syncs.
 
+### eToro
+Navigate to **Import → eToro**. The sync uses the eToro public API and only reads:
+1. At eToro (verified account), open Settings → Trading → API Key Management and create a key with permission "Read" for the "Real" environment
+2. Enter the Public API Key and the Private Key in the app, and optionally choose an existing bank
+
+On each sync the app updates the cash (USD account, including money not yet invested by copy trading) and the securities you really own, including copied positions. CFDs, leveraged and short positions are not imported; they are listed as skipped. eToro provides no ISIN, so securities are matched by symbol and name; unmatched ones can be assigned on the same page. Cryptocurrencies are kept in your display currency (e.g. BTC-EUR), or in USD if there is no quote in it; existing ones are switched on the next sync. The Private Key is never stored and has to be entered on every sync. The Public API Key is stored unencrypted in the database.
+
 ### FinTS (DKB, Norisbank, Consorsbank)
 Navigate to **Import → FinTS** to fetch account balances and depot holdings via FinTS/HBCI. Access is read-only: no transfers or orders are possible.
 1. Add a bank connection (BLZ, FinTS server URL, optional TAN method); suggested values are offered for the three banks — check them before first use

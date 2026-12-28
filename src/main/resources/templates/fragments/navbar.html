@@ -165,7 +165,7 @@
         </li>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" th:text="#{nav.import}"
-             th:classappend="${currentUri.startsWith('/bullionvault') or currentUri.startsWith('/traderepublic') or currentUri.startsWith('/ibkr') or currentUri.startsWith('/fints') or currentUri.startsWith('/import/') or currentUri.endsWith('/import')} ? ' active' : ''">Import</a>
+             th:classappend="${currentUri.startsWith('/bullionvault') or currentUri.startsWith('/traderepublic') or currentUri.startsWith('/ibkr') or currentUri.startsWith('/etoro') or currentUri.startsWith('/fints') or currentUri.startsWith('/import/') or currentUri.endsWith('/import')} ? ' active' : ''">Import</a>
           <ul class="dropdown-menu dropdown-menu-end">
             <li><a class="dropdown-item" th:href="@{/bullionvault}"
                    th:classappend="${currentUri.startsWith('/bullionvault')} ? ' active' : ''">BullionVault</a></li>
@@ -173,6 +173,8 @@
                    th:classappend="${currentUri.startsWith('/traderepublic')} ? ' active' : ''">Trade Republic</a></li>
             <li><a class="dropdown-item" th:href="@{/ibkr}"
                    th:classappend="${currentUri.startsWith('/ibkr')} ? ' active' : ''">Interactive Brokers</a></li>
+            <li><a class="dropdown-item" th:href="@{/etoro}"
+                   th:classappend="${currentUri.startsWith('/etoro')} ? ' active' : ''">eToro</a></li>
             <li><a class="dropdown-item" th:href="@{/fints}"
                    th:classappend="${currentUri.startsWith('/fints')} ? ' active' : ''" th:text="#{fints.title}">FinTS</a></li>
             <li><hr class="dropdown-divider"/></li>
