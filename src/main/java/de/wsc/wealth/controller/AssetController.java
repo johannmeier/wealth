@@ -30,10 +30,13 @@ public class AssetController {
     private final ExchangeRateService exchangeRateService;
     private final AssetSearchService assetSearchService;
     private final AssetCriteriaService assetCriteriaService;
+    private final de.wsc.wealth.service.DepotService depotService;
 
     public AssetController(AssetService assetService, PriceService priceService,
                            ExchangeRateService exchangeRateService, AssetSearchService assetSearchService,
-                           AssetCriteriaService assetCriteriaService) {
+                           AssetCriteriaService assetCriteriaService,
+                           de.wsc.wealth.service.DepotService depotService) {
+        this.depotService = depotService;
         this.assetService = assetService;
         this.priceService = priceService;
         this.exchangeRateService = exchangeRateService;
@@ -52,6 +55,7 @@ public class AssetController {
         model.addAttribute("eurPrices", eurPrices);
         model.addAttribute("propertyBadgesByAsset", assetCriteriaService.getPropertyBadgesByAssetId());
         model.addAttribute("depotsByAsset", assetService.getDepotsByAssetId());
+        model.addAttribute("depotBankHints", depotService.getBankHintsByDepotId());
         model.addAttribute("archivedAssets", assetService.findAllArchived());
         model.addAttribute("deletableIds", assetService.getDeletableArchivedIds());
         model.addAttribute("deletableActiveIds", assetService.getDeletableActiveIds());
