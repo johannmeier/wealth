@@ -44,6 +44,7 @@ public class CsvImportController {
             ImportResult result = switch (format) {
                 case "dkb" -> csvImportService.importDkb(file.getInputStream(), depot);
                 case "fdb" -> csvImportService.importFdb(file.getInputStream(), depot);
+                case "consors" -> csvImportService.importConsors(file.getInputStream(), depot);
                 default    -> throw new IllegalArgumentException("Unbekanntes Format: " + format);
             };
             ra.addFlashAttribute("importResult", result);

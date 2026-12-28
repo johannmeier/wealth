@@ -13,6 +13,7 @@ public interface AssetCriteriaValueRepository extends JpaRepository<AssetCriteri
     Optional<AssetCriteriaValue> findByAssetAndDefinition(Asset asset, CriteriaDefinition definition);
     boolean existsByAssetAndDefinition(Asset asset, CriteriaDefinition definition);
     List<AssetCriteriaValue> findByAsset(Asset asset);
+    void deleteByAsset(Asset asset);
     void deleteByDefinition(CriteriaDefinition definition);
     void deleteByOption(CriteriaOption option);
 

@@ -48,4 +48,17 @@ class DepotServiceTest {
         q.setAsset(asset);
         return q;
     }
+
+    @org.junit.jupiter.api.Test
+    void nameMentionsBank_bankInDepotName_true() {
+        assertThat(DepotService.nameMentionsBank("DKB Depot", "DKB")).isTrue();
+        assertThat(DepotService.nameMentionsBank("Consors Depot", "Consorsbank")).isTrue();
+        assertThat(DepotService.nameMentionsBank("mein dkb-depot", "DKB")).isTrue();
+    }
+
+    @org.junit.jupiter.api.Test
+    void nameMentionsBank_bankNotInDepotName_false() {
+        assertThat(DepotService.nameMentionsBank("Langfristdepot", "DKB")).isFalse();
+        assertThat(DepotService.nameMentionsBank("Langfristdepot", "Bank")).isFalse();
+    }
 }

@@ -18,4 +18,6 @@ public interface AssetRepository extends JpaRepository<Asset, Long> {
     java.util.Optional<Asset> findFirstByNameAndArchivedFalse(String name);
     java.util.Optional<Asset> findFirstByIsinAndArchivedFalse(String isin);
     java.util.Optional<Asset> findFirstBySymbolAndArchivedFalse(String symbol);
+    java.util.Optional<Asset> findFirstByWknAndArchivedFalse(String wkn);
+    java.util.Optional<Asset> findFirstByArchivedTrueAndWkn(String wkn);
 }

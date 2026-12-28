@@ -3,6 +3,7 @@ package de.wsc.wealth.controller;
 import de.wsc.wealth.dto.WealthPosition;
 import de.wsc.wealth.service.AssetCriteriaService;
 import de.wsc.wealth.service.AssetService;
+import de.wsc.wealth.service.DepotService;
 import de.wsc.wealth.service.StatisticsService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,9 +19,11 @@ public class DashboardController {
     private final StatisticsService statisticsService;
     private final AssetService assetService;
     private final AssetCriteriaService assetCriteriaService;
+    private final DepotService depotService;
 
     public DashboardController(StatisticsService statisticsService, AssetService assetService,
-                               AssetCriteriaService assetCriteriaService) {
+                               AssetCriteriaService assetCriteriaService, DepotService depotService) {
+        this.depotService = depotService;
         this.statisticsService = statisticsService;
         this.assetService = assetService;
         this.assetCriteriaService = assetCriteriaService;
@@ -36,6 +39,7 @@ public class DashboardController {
         model.addAttribute("positions", positions);
         model.addAttribute("totalWealth", total);
         model.addAttribute("depotsByAsset", assetService.getDepotsByAssetId());
+        model.addAttribute("depotBankHints", depotService.getBankHintsByDepotId());
         model.addAttribute("assetPropertyBadges", assetCriteriaService.getPropertyBadgesByAssetId());
         model.addAttribute("accountPropertyBadges", assetCriteriaService.getPropertyBadgesByAccountId());
         return "index";

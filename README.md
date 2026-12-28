@@ -165,13 +165,16 @@ The PIN is never stored; the user ID is saved per connection to pre-fill the nex
 |------|--------|----------|-----------|
 | DKB | Depot export (labeled "Wertpapierbestand" in DKB online banking) | UTF-8 | Semicolon |
 | FondsDepotBank | Depot export | ISO-8859-1 | Semicolon |
+| Consorsbank | Depot overview ("Kompakt" view) | UTF-8 | Semicolon |
 
 ### How to import
 1. Export your depot positions as CSV from the bank's web interface
-2. In the app, pick the depot under **Import → CSV Import**, or click the ⬇ import icon next to its actions menu under **Depots** (both available for DKB and FondsDepotBank depots)
+2. In the app, pick the depot under **Import → CSV Import**, or click the ⬇ import icon next to its actions menu under **Depots** (both available for DKB, FondsDepotBank and Consorsbank depots)
 3. Select the format and upload the file
 
 The format is pre-selected automatically based on the depot or bank name. After the import a table shows which positions changed and by how much. Existing securities are matched by ISIN; new securities are enriched via Yahoo Finance. Only quantities that actually changed are written to the database.
+
+The Consorsbank export contains no ISIN, so its positions are matched by WKN. An unknown WKN is resolved to an ISIN via onvista; a security with that ISIN gets the WKN assigned, and if there is none, it is created from the ISIN. If no ISIN can be found, the position is listed as skipped rather than guessed — enter the WKN on the existing security (edit security → WKN) and import again.
 
 ---
 

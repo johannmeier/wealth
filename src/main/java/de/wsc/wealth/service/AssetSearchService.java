@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 public class AssetSearchService {
@@ -42,6 +43,40 @@ public class AssetSearchService {
             log.warn("Quote details fetch failed for '{}': {}", symbol, e.getMessage());
             return Map.of();
         }
+    }
+
+    private static final String ONVISTA_SEARCH_URL = "https://api.onvista.de/api/v1/instruments/search/facet?searchValue={q}";
+
+    /**
+     * ISIN for a German WKN. Yahoo can't search by WKN, so this asks onvista's (undocumented) search.
+     * Empty if nothing matches exactly or the service is unavailable.
+     */
+    public Optional<String> findIsinByWkn(String wkn) {
+        try {
+            String json = restClient.get().uri(ONVISTA_SEARCH_URL, wkn).retrieve().body(String.class);
+            return parseIsinForWkn(json, wkn);
+        } catch (Exception e) {
+            log.warn("ISIN lookup for WKN '{}' failed: {}", wkn, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /** Picks the ISIN of the hit whose WKN equals the requested one; other (fuzzy) hits are ignored. */
+    static Optional<String> parseIsinForWkn(String json, String wkn) {
+        try {
+            JsonNode facets = new tools.jackson.databind.ObjectMapper().readTree(json).path("facets");
+            for (JsonNode facet : facets) {
+                for (JsonNode hit : facet.path("results")) {
+                    String isin = hit.path("isin").asString("");
+                    if (!isin.isBlank() && wkn.equalsIgnoreCase(hit.path("wkn").asString(""))) {
+                        return Optional.of(isin.strip().toUpperCase(java.util.Locale.ROOT));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Unparseable ISIN lookup response: {}", e.getMessage());
+        }
+        return Optional.empty();
     }
 
     public List<Map<String, String>> search(String query, String baseCurrency) {

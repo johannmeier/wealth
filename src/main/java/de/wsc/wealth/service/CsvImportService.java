@@ -17,6 +17,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.BiFunction;
 
 @Service
 public class CsvImportService {
@@ -27,6 +28,7 @@ public class CsvImportService {
                        (depot.getBank() != null ? depot.getBank().getName() : "")).toLowerCase();
         if (name.contains("dkb") || name.contains("deutsche kreditbank")) return "dkb";
         if (name.contains("fondsdepot") || name.contains("fonds depot") || name.contains("fdb")) return "fdb";
+        if (name.contains("consors")) return "consors";
         return null;
     }
 
@@ -133,7 +135,91 @@ public class CsvImportService {
         return persist(positions, depot, skipped);
     }
 
+    /**
+     * Consorsbank "Depotübersicht" export (UTF-8 with BOM, semicolon-separated). It starts with a few
+     * summary lines, followed by a "Positionen" section whose header row is
+     * {@code Name;WKN;Gattung;Stück/Nominal;...}. The export has no ISIN, so securities are matched by WKN.
+     */
+    public ImportResult importConsors(InputStream in, Depot depot) throws IOException {
+        Map<String, BigDecimal> positions = new LinkedHashMap<>();
+        Map<String, String> names = new HashMap<>();
+        List<String> skipped = new ArrayList<>();
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            int wknIdx = -1, qtyIdx = -1, nameIdx = -1;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("\uFEFF")) line = line.substring(1);
+                List<String> fields = parseCsvLine(line, ';');
+                if (wknIdx < 0) {
+                    // Skip the summary lines until the positions header row
+                    int w = fields.indexOf("WKN");
+                    int q = -1;
+                    for (int i = 0; i < fields.size(); i++) {
+                        if (fields.get(i).trim().startsWith("Stück")) { q = i; break; }
+                    }
+                    if (w >= 0 && q >= 0) { wknIdx = w; qtyIdx = q; nameIdx = fields.indexOf("Name"); }
+                    continue;
+                }
+                if (line.isBlank()) break; // end of the positions section
+                if (fields.size() <= Math.max(wknIdx, qtyIdx)) continue;
+                String wkn = fields.get(wknIdx).trim().toUpperCase(Locale.ROOT);
+                String qtyRaw = fields.get(qtyIdx).trim();
+                if (wkn.isBlank() || qtyRaw.isBlank()) continue;
+                try {
+                    positions.merge(wkn, parseGermanNumber(qtyRaw), BigDecimal::add);
+                    if (nameIdx >= 0 && nameIdx < fields.size()) names.putIfAbsent(wkn, fields.get(nameIdx).trim());
+                } catch (NumberFormatException e) {
+                    skipped.add(wkn + " (ungültige Menge: " + qtyRaw + ")");
+                }
+            }
+            if (wknIdx < 0) {
+                throw new IllegalArgumentException("Consorsbank CSV: Spalten WKN oder Stück/Nominal nicht gefunden.");
+            }
+        }
+        return persist(positions, depot, skipped, (wkn, newAssets) -> findByWkn(wkn, newAssets).orElseGet(() -> {
+            String name = names.get(wkn);
+            skipped.add((name != null && !name.isBlank() ? name + " " : "") + "(WKN " + wkn
+                + ": keine ISIN gefunden, bitte WKN beim Wertpapier eintragen)");
+            return null;
+        }));
+    }
+
+    private Asset findOrCreateByIsin(String isin, List<String> newAssets) {
+        return assetRepository.findFirstByIsinAndArchivedFalse(isin)
+            .or(() -> assetRepository.findFirstByArchivedTrueAndIsin(isin))
+            .orElseGet(() -> createAsset(isin, newAssets));
+    }
+
+    /**
+     * An unknown WKN is resolved to an ISIN (onvista), because Yahoo can't search by WKN. The ISIN decides:
+     * an existing security with it gets the WKN assigned, and if there is none, one is created from the
+     * ISIN (Yahoo search, as for the other formats). Without an ISIN nothing is created, since a guessed
+     * security would duplicate an existing one; the position is skipped and the WKN can be entered by hand.
+     */
+    private Optional<Asset> findByWkn(String wkn, List<String> newAssets) {
+        Optional<Asset> byWkn = assetRepository.findFirstByWknAndArchivedFalse(wkn)
+            .or(() -> assetRepository.findFirstByArchivedTrueAndWkn(wkn));
+        if (byWkn.isPresent()) return byWkn;
+
+        Optional<String> isin = assetSearchService.findIsinByWkn(wkn);
+        if (isin.isEmpty()) return Optional.empty();
+
+        Asset asset = findOrCreateByIsin(isin.get(), newAssets);
+        if (asset.getWkn() == null) {
+            asset.setWkn(wkn);
+            assetRepository.save(asset);
+            log.info("WKN {} dem Wertpapier {} zugeordnet", wkn, isin.get());
+        }
+        return Optional.of(asset);
+    }
+
     private ImportResult persist(Map<String, BigDecimal> positions, Depot depot, List<String> skipped) {
+        return persist(positions, depot, skipped, this::findOrCreateByIsin);
+    }
+
+    private ImportResult persist(Map<String, BigDecimal> positions, Depot depot, List<String> skipped,
+                                 BiFunction<String, List<String>, Asset> resolver) {
         LocalDate today = LocalDate.now();
         List<ChangedPosition> changed = new ArrayList<>();
         List<String> newAssets = new ArrayList<>();
@@ -142,9 +228,8 @@ public class CsvImportService {
             String isin = entry.getKey();
             BigDecimal newQty = entry.getValue().multiply(depot.getOwnershipFactor());
 
-            Asset asset = assetRepository.findFirstByIsinAndArchivedFalse(isin)
-                .or(() -> assetRepository.findFirstByArchivedTrueAndIsin(isin))
-                .orElseGet(() -> createAsset(isin, newAssets));
+            Asset asset = resolver.apply(isin, newAssets);
+            if (asset == null) continue;
 
             BigDecimal oldQty = quantityRepository
                 .findFirstByAssetAndDepotOrderByDateDesc(asset, depot)
@@ -162,7 +247,7 @@ public class CsvImportService {
                     });
                 q.setQuantity(newQty);
                 quantityRepository.save(q);
-                changed.add(new ChangedPosition(asset.getName(), isin != null ? isin : asset.getSymbol(), oldQty, newQty));
+                changed.add(new ChangedPosition(asset.getName(), isin, oldQty, newQty));
             }
         }
         return new ImportResult(changed, newAssets, skipped);

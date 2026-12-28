@@ -37,13 +37,30 @@ class AssetServiceTest {
     @Mock private DepotRepository depotRepository;
     @Mock private PriceHistoryRepository priceHistoryRepository;
     @Mock private CoinRepository coinRepository;
+    @Mock private de.wsc.wealth.repository.AssetCriteriaValueRepository criteriaValueRepository;
 
     private AssetService assetService;
 
     @BeforeEach
     void setUp() {
         assetService = new AssetService(assetRepository, quantityRepository, depotRepository,
-                priceHistoryRepository, coinRepository);
+                priceHistoryRepository, coinRepository, criteriaValueRepository);
+    }
+
+    @Test
+    void hardDelete_removesCriteriaValuesAndPriceHistoryBeforeAsset() {
+        Asset asset = new Asset();
+        asset.setId(45L);
+        when(assetRepository.findById(45L)).thenReturn(Optional.of(asset));
+        when(quantityRepository.existsByAsset(asset)).thenReturn(false);
+        when(coinRepository.existsByAsset(asset)).thenReturn(false);
+
+        assetService.hardDelete(45L);
+
+        var order = org.mockito.Mockito.inOrder(priceHistoryRepository, criteriaValueRepository, assetRepository);
+        order.verify(priceHistoryRepository).deleteByAsset(asset);
+        order.verify(criteriaValueRepository).deleteByAsset(asset);
+        order.verify(assetRepository).delete(asset);
     }
 
     @Test

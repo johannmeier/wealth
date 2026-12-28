@@ -55,6 +55,31 @@ public class DepotService {
         this.coinService = coinService;
     }
 
+    /**
+     * Bank names to show next to a depot name, by depot id. Depots without a bank, and depots whose
+     * name already reveals the bank, are left out.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, String> getBankHintsByDepotId() {
+        Map<Long, String> hints = new java.util.HashMap<>();
+        for (Depot d : depotRepository.findAll()) {
+            if (d.getBank() == null || d.getBank().getName() == null || d.getBank().getName().isBlank()) continue;
+            String bank = d.getBank().getName().strip();
+            if (!nameMentionsBank(d.getName(), bank)) hints.put(d.getId(), bank);
+        }
+        return hints;
+    }
+
+    /** True if the depot name contains the bank name, ignoring case and a trailing "bank" ("Consorsbank" ~ "Consors Depot"). */
+    static boolean nameMentionsBank(String depotName, String bankName) {
+        if (depotName == null) return false;
+        String depot = depotName.toLowerCase(java.util.Locale.ROOT);
+        String bank = bankName.toLowerCase(java.util.Locale.ROOT).strip();
+        if (depot.contains(bank)) return true;
+        String stem = bank.replaceFirst("\\s*bank$", "").strip();
+        return !stem.isEmpty() && depot.contains(stem);
+    }
+
     // Positions are listed by ISIN; assets without one follow at the end, by name
     private static final Comparator<AssetQuantity> POSITION_ORDER = Comparator
         .comparing((AssetQuantity q) -> q.getAsset().getIsin() == null || q.getAsset().getIsin().isBlank()
