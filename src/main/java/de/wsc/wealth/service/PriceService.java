@@ -19,10 +19,10 @@ import org.springframework.web.client.RestClient;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -126,24 +126,39 @@ public class PriceService {
         return null;
     }
 
+    /**
+     * Makes sure every month since the first price entry has a monthly entry on its 1st. The scheduled job only
+     * runs if the app is running on the 1st at 08:00, and the daily refreshes write ordinary entries on other days,
+     * so a month can have prices but no monthly one. An existing entry on the 1st is just flagged as monthly.
+     */
     @EventListener(ApplicationReadyEvent.class)
     @Order(2)
     @Transactional
     public void backfillMissingMonthlyHistory() {
         LocalDate currentMonth = LocalDate.now().withDayOfMonth(1);
-        List<Asset> allAssets = assetRepository.findAll();
-        for (Asset asset : allAssets) {
-            if (!asset.isAutoPrice()) continue;
+        List<Asset> assets = assetRepository.findAll().stream().filter(Asset::isAutoPrice).toList();
+        log.info("Checking monthly price history for {} assets", assets.size());
+        int created = 0, flagged = 0, failed = 0;
+        for (Asset asset : assets) {
             List<PriceHistory> history = priceHistoryRepository.findByAssetOrderByDateAsc(asset);
             if (history.isEmpty()) continue;
 
-            Set<YearMonth> existing = history.stream()
-                .map(h -> YearMonth.from(h.getDate()))
-                .collect(Collectors.toSet());
+            Map<LocalDate, PriceHistory> byDate = history.stream()
+                .collect(Collectors.toMap(PriceHistory::getDate, h -> h, (x, y) -> x));
+            LocalDate firstEntry = history.get(0).getDate();
 
-            LocalDate start = history.get(0).getDate().withDayOfMonth(1);
-            for (LocalDate month = start; month.isBefore(currentMonth); month = month.plusMonths(1)) {
-                if (existing.contains(YearMonth.from(month))) continue;
+            for (LocalDate month = firstEntry.withDayOfMonth(1); !month.isAfter(currentMonth); month = month.plusMonths(1)) {
+                PriceHistory onFirst = byDate.get(month);
+                if (onFirst != null) {
+                    if (!onFirst.isMonthly()) {
+                        onFirst.setMonthly(true);
+                        priceHistoryRepository.save(onFirst);
+                        flagged++;
+                        log.info("Marked price entry of {} at {} as monthly", asset.getName(), month);
+                    }
+                    continue;
+                }
+                if (month.isBefore(firstEntry)) continue; // nothing was tracked before the first entry
                 try {
                     BigDecimal price = fetchHistoricalPrice(asset.getSymbol(), month);
                     if (price == null) continue;
@@ -154,12 +169,16 @@ public class PriceService {
                     h.setCurrency(asset.getCurrency());
                     h.setMonthly(true);
                     priceHistoryRepository.save(h);
+                    created++;
                     log.info("Backfilled price history for {} at {}", asset.getName(), month);
                 } catch (Exception e) {
+                    failed++;
                     log.warn("Could not backfill price for {} at {}: {}", asset.getName(), month, e.getMessage());
                 }
             }
         }
+        log.info("Monthly price history checked: {} entries backfilled, {} marked as monthly, {} failed",
+            created, flagged, failed);
     }
 
     @Scheduled(cron = "0 0 8 1 * *")
@@ -169,7 +188,15 @@ public class PriceService {
         List<Asset> allAssets = assetRepository.findAll();
         for (Asset asset : allAssets) {
             if (asset.getCurrentPrice() == null) continue;
-            if (priceHistoryRepository.existsByAssetAndDate(asset, today)) continue;
+            Optional<PriceHistory> existing = priceHistoryRepository.findByAssetAndDate(asset, today);
+            if (existing.isPresent()) {
+                // e.g. the startup refresh already wrote today's price: keep it, but mark it as the monthly one
+                if (!existing.get().isMonthly()) {
+                    existing.get().setMonthly(true);
+                    priceHistoryRepository.save(existing.get());
+                }
+                continue;
+            }
             BigDecimal price = asset.getCurrentPrice();
             if (asset.isAutoPrice()) {
                 try {
