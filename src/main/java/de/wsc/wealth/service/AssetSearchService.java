@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class AssetSearchService {
@@ -61,7 +62,10 @@ public class AssetSearchService {
                 String exchange = q.path("exchange").asString("");
                 String currency = q.path("currency").asString("");
                 if (currency.isBlank()) currency = currencyForExchange(exchange);
-                r.put("name", q.path("longname").asString(q.path("shortname").asString("")));
+                String longName = q.path("longname").asString("");
+                String name = q.path("shortname").asString("");
+                if (longName.isBlank()) longName = fetchLongName(q.path("symbol").asString(""));
+                r.put("name", longName.isBlank() ? name : longName);
                 r.put("symbol", q.path("symbol").asString(""));
                 r.put("exchange", exchange);
                 r.put("currency", currency);
@@ -78,12 +82,44 @@ public class AssetSearchService {
                 Map<String, String> direct = tryDirectSymbol(query, baseCurrency);
                 if (!direct.isEmpty()) results.add(direct);
             }
+            shareDistributionPolicy(query, results);
             return results;
         } catch (Exception e) {
             log.warn("Asset search failed for '{}': {}", query, e.getMessage());
             // Fallback: try query as direct symbol
             Map<String, String> direct = tryDirectSymbol(query, baseCurrency);
             return direct.isEmpty() ? Collections.emptyList() : List.of(direct);
+        }
+    }
+
+    /** The search often returns no or only a truncated name; the chart data usually has the full one. */
+    private String fetchLongName(String symbol) {
+        if (symbol.isBlank()) return "";
+        try {
+            String json = restClient.get()
+                .uri("https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1d&interval=1d", symbol)
+                .retrieve().body(String.class);
+            return objectMapper.readTree(json).path("chart").path("result").path(0)
+                .path("meta").path("longName").asString("");
+        } catch (Exception e) {
+            log.debug("Long name lookup failed for '{}': {}", symbol, e.getMessage());
+            return "";
+        }
+    }
+
+    /**
+     * All hits of an ISIN search are listings of the same security, so a distribution policy
+     * recognised from one listing's name also applies to those whose name doesn't reveal it.
+     */
+    static void shareDistributionPolicy(String query, List<Map<String, String>> results) {
+        if (!query.strip().toUpperCase().matches("[A-Z]{2}[A-Z0-9]{9}[0-9]")) return;
+        List<String> policies = results.stream()
+            .map(r -> r.get("distributionPolicy"))
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (policies.size() == 1) {
+            results.forEach(r -> r.put("distributionPolicy", policies.get(0)));
         }
     }
 
