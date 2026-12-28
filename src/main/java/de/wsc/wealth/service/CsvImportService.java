@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 @Service
 public class CsvImportService {
@@ -59,19 +60,47 @@ public class CsvImportService {
     }
 
     public ImportResult importDkb(InputStream in, Depot depot) throws IOException {
+        DkbFile file = parseDkb(in);
+        return persist(file.positions(), depot, file.skipped(), withWkn(file.wkns()));
+    }
+
+    /** A parsed DKB export: the depot number from its rows and the positions by ISIN. */
+    private record DkbFile(String depotNumber, Map<String, BigDecimal> positions,
+                           Map<String, String> wkns, List<String> skipped) {}
+
+    /**
+     * Imports a DKB export into the depot with the file's depot number. The depot is found by its depot
+     * number (or by a name equal to the number); if none exists, it is created, together with the DKB bank
+     * if there is no bank of that name yet. Unknown securities are created as for every CSV import.
+     */
+    public AutoImportResult importDkbCreatingDepot(InputStream in) throws IOException {
+        DkbFile file = parseDkb(in);
+        String number = file.depotNumber();
+        if (number == null || number.isBlank()) {
+            throw new IllegalArgumentException("DKB CSV: Depotnummer nicht gefunden.");
+        }
+        return importCreatingDepot(number, "dkb", "DKB",
+            depot -> persist(file.positions(), depot, file.skipped(), withWkn(file.wkns())));
+    }
+
+    private DkbFile parseDkb(InputStream in) throws IOException {
         // Semicolon-separated, UTF-8 (with BOM), quoted fields
         // Header: Datum der Erstellung;Depotnummer;Wertpapierbezeichnung;WKN;ISIN;Einstiegskurs;Bewertungskurs;Stückzahl;...
         Map<String, BigDecimal> positions = new LinkedHashMap<>();
+        Map<String, String> wkns = new HashMap<>();
         List<String> skipped = new ArrayList<>();
+        String depotNumber = null;
 
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String headerLine = reader.readLine();
-            if (headerLine == null) return new ImportResult(Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+            if (headerLine == null) return new DkbFile(null, positions, wkns, skipped);
             if (headerLine.startsWith("﻿")) headerLine = headerLine.substring(1);
 
             List<String> headers = parseCsvLine(headerLine, ';');
+            int numberIdx = headers.indexOf("Depotnummer");
             int isinIdx = headers.indexOf("ISIN");
             int qtyIdx  = headers.indexOf("Stückzahl");
+            int wknIdx  = headers.indexOf("WKN");
             if (isinIdx < 0 || qtyIdx < 0) {
                 throw new IllegalArgumentException("DKB CSV: Spalten ISIN oder Stückzahl nicht gefunden.");
             }
@@ -83,7 +112,14 @@ public class CsvImportService {
                 if (fields.size() <= Math.max(isinIdx, qtyIdx)) continue;
                 String isin = fields.get(isinIdx).trim();
                 String qtyRaw = fields.get(qtyIdx).trim();
+                if (depotNumber == null && numberIdx >= 0 && fields.size() > numberIdx
+                        && !fields.get(numberIdx).isBlank()) {
+                    depotNumber = fields.get(numberIdx).trim();
+                }
                 if (isin.isBlank() || qtyRaw.isBlank()) continue;
+                if (wknIdx >= 0 && fields.size() > wknIdx && !fields.get(wknIdx).isBlank()) {
+                    wkns.put(isin, fields.get(wknIdx).trim());
+                }
                 try {
                     positions.put(isin, parseGermanNumber(qtyRaw));
                 } catch (NumberFormatException e) {
@@ -91,13 +127,14 @@ public class CsvImportService {
                 }
             }
         }
-        return persist(positions, depot, skipped);
+        return new DkbFile(depotNumber, positions, wkns, skipped);
     }
 
     public ImportResult importFdb(InputStream in, Depot depot) throws IOException {
         // Semicolon-separated, ISO-8859-1
         // Header: Wertpapier;ISIN;WKN;KAG;Produkt;Unterkontonummer;akt. Preis;Datum;Dev. Kurs;Stück;...
         Map<String, BigDecimal> positions = new LinkedHashMap<>();
+        Map<String, String> wkns = new HashMap<>();
         List<String> skipped = new ArrayList<>();
 
         try (BufferedReader reader = new BufferedReader(
@@ -107,6 +144,7 @@ public class CsvImportService {
 
             List<String> headers = parseCsvLine(headerLine, ';');
             int isinIdx = headers.indexOf("ISIN");
+            int wknIdx = headers.indexOf("WKN");
             // "Stück" may contain umlauts differently depending on encoding — match by prefix
             int qtyIdx = -1;
             for (int i = 0; i < headers.size(); i++) {
@@ -133,6 +171,9 @@ public class CsvImportService {
                 // FDB encodes quantity like "188,201 Stück" — strip trailing unit
                 qtyRaw = qtyRaw.replaceAll("[^0-9.,].*", "").trim();
                 if (isin.isBlank() || qtyRaw.isBlank()) continue;
+                if (wknIdx >= 0 && fields.size() > wknIdx && !fields.get(wknIdx).isBlank()) {
+                    wkns.put(isin, fields.get(wknIdx).trim());
+                }
                 try {
                     positions.put(isin, parseGermanNumber(qtyRaw));
                 } catch (NumberFormatException e) {
@@ -140,7 +181,7 @@ public class CsvImportService {
                 }
             }
         }
-        return persist(positions, depot, skipped);
+        return persist(positions, depot, skipped, withWkn(wkns));
     }
 
     /** A parsed Consorsbank export: the depot number from its header and the positions by WKN. */
@@ -168,6 +209,15 @@ public class CsvImportService {
         if (number == null || number.isBlank()) {
             throw new IllegalArgumentException("Consorsbank CSV: Depotnummer nicht gefunden.");
         }
+        return importCreatingDepot(number, "consors", "Consorsbank", depot -> persistConsors(file, depot));
+    }
+
+    /**
+     * Finds the depot by its number (or a name equal to the number) or creates it, with the bank (found by a
+     * name containing {@code bankKeyword}, else created as {@code bankName}), then runs the import into it.
+     */
+    private AutoImportResult importCreatingDepot(String number, String bankKeyword, String bankName,
+                                                 Function<Depot, ImportResult> importer) {
         Optional<Depot> existing = depotRepository.findFirstByDepotNumber(number)
             .or(() -> depotRepository.findAll().stream()
                 .filter(d -> d.getName() != null && number.equals(d.getName().strip()))
@@ -183,11 +233,11 @@ public class CsvImportService {
             }
         } else {
             Bank bank = bankRepository.findAll().stream()
-                .filter(b -> b.getName() != null && b.getName().toLowerCase(Locale.ROOT).contains("consors"))
+                .filter(b -> b.getName() != null && b.getName().toLowerCase(Locale.ROOT).contains(bankKeyword))
                 .findFirst().orElse(null);
             if (bank == null) {
                 bank = new Bank();
-                bank.setName("Consorsbank");
+                bank.setName(bankName);
                 bank = bankRepository.save(bank);
                 createdBank = bank.getName();
                 log.info("Bank {} angelegt", bank.getName());
@@ -200,7 +250,7 @@ public class CsvImportService {
             depotCreated = true;
             log.info("Depot {} bei {} angelegt", number, bank.getName());
         }
-        return new AutoImportResult(persistConsors(file, depot), depot, depotCreated, createdBank);
+        return new AutoImportResult(importer.apply(depot), depot, depotCreated, createdBank);
     }
 
     /**
@@ -300,6 +350,19 @@ public class CsvImportService {
             .orElseGet(() -> createAsset(isin, newAssets));
     }
 
+    /** Resolves by ISIN and fills in the file's WKN where the security has none yet. */
+    private BiFunction<String, List<String>, Asset> withWkn(Map<String, String> wkns) {
+        return (isin, newAssets) -> {
+            Asset asset = findOrCreateByIsin(isin, newAssets);
+            String wkn = wkns.get(isin);
+            if (wkn != null && asset.getWkn() == null) {
+                asset.setWkn(wkn);
+                assetRepository.save(asset);
+            }
+            return asset;
+        };
+    }
+
     /**
      * An unknown WKN is resolved to an ISIN (onvista), because Yahoo can't search by WKN. The ISIN decides:
      * an existing security with it gets the WKN assigned, and if there is none, one is created from the
@@ -321,10 +384,6 @@ public class CsvImportService {
             log.info("WKN {} dem Wertpapier {} zugeordnet", wkn, isin.get());
         }
         return Optional.of(asset);
-    }
-
-    private ImportResult persist(Map<String, BigDecimal> positions, Depot depot, List<String> skipped) {
-        return persist(positions, depot, skipped, this::findOrCreateByIsin);
     }
 
     private ImportResult persist(Map<String, BigDecimal> positions, Depot depot, List<String> skipped,

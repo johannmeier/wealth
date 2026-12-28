@@ -179,6 +179,8 @@
             <li><h6 class="dropdown-header" th:text="#{csv.import.title}">CSV-Import</h6></li>
             <li><a class="dropdown-item" th:href="@{/import/consors}" th:text="#{csv.import.consors.menu}"
                    th:classappend="${currentUri == '/import/consors'} ? ' active' : ''">Consorsbank</a></li>
+            <li><a class="dropdown-item" th:href="@{/import/dkb}" th:text="#{csv.import.dkb.menu}"
+                   th:classappend="${currentUri == '/import/dkb'} ? ' active' : ''">DKB</a></li>
             <li th:each="d : ${navImportDepots}">
               <a class="dropdown-item" th:href="@{/depots/{id}/import(id=${d.id})}" th:text="${d.name}"
                  th:classappend="${currentUri == '/depots/' + d.id + '/import'} ? ' active' : ''">Depot</a>
@@ -264,6 +266,18 @@ document.addEventListener('DOMContentLoaded', function () {
     wrapper.addEventListener('hidden.bs.dropdown', function() { wrapper.style.overflow = ''; });
   });
 
+  // Slow actions (price refresh, imports): show a spinner and block repeated clicks until the page reloads
+  document.querySelectorAll('form[data-busy]').forEach(function (form) {
+    var btn = form.querySelector('button[type=submit]');
+    var spinner = btn.querySelector('.spinner-border');
+    form.addEventListener('submit', function () {
+      // disable after the submit has started, otherwise the form would not be sent
+      setTimeout(function () { btn.disabled = true; document.documentElement.classList.add('wealth-busy'); spinner.classList.remove('d-none'); spinner.removeAttribute('aria-hidden'); }, 0);
+    });
+    // coming back via the browser's back button must not show a stuck button
+    window.addEventListener('pageshow', function () { btn.disabled = false; document.documentElement.classList.remove('wealth-busy'); spinner.classList.add('d-none'); });
+  });
+
   // German number paste handler
   document.querySelectorAll('input[type="number"]').forEach(function (el) {
     el.addEventListener('paste', function (e) {
@@ -276,6 +290,10 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
+<style>
+  /* overrides the cursor of links, buttons and inputs too while a slow action is running */
+  html.wealth-busy, html.wealth-busy * { cursor: wait !important; }
+</style>
 </th:block>
 </body>
 </html>

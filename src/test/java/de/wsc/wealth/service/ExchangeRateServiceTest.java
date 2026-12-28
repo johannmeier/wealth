@@ -64,6 +64,23 @@ class ExchangeRateServiceTest {
         assertThat(result).isEqualByComparingTo(new BigDecimal("180.0000"));
     }
 
+    @Test
+    void toEur_withUncachedRate_fetchesItOnDemand() {
+        when(priceService.fetchPrice("USDEUR=X")).thenReturn(new BigDecimal("0.90"));
+
+        assertThat(service.toEur(new BigDecimal("200"), "USD")).isEqualByComparingTo("180");
+    }
+
+    @Test
+    void toEur_afterFailedFetch_doesNotRetryImmediately() {
+        when(priceService.fetchPrice("USDEUR=X")).thenThrow(new RuntimeException("network error"));
+
+        assertThat(service.toEur(BigDecimal.ONE, "USD")).isNull();
+        assertThat(service.toEur(BigDecimal.ONE, "USD")).isNull();
+
+        verify(priceService, times(1)).fetchPrice("USDEUR=X");
+    }
+
     // --- getEurToRate ---
 
     @Test

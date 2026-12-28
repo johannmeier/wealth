@@ -95,11 +95,17 @@ public class PriceService {
         if (!result.isArray() || result.isEmpty()) {
             throw new IllegalStateException("Kein Ergebnis von Yahoo Finance für Symbol: " + symbol);
         }
-        JsonNode priceNode = result.get(0).path("meta").path("regularMarketPrice");
+        JsonNode meta = result.get(0).path("meta");
+        JsonNode priceNode = meta.path("regularMarketPrice");
         if (!priceNode.isNumber()) {
             throw new IllegalStateException("Kein gültiger Kurs von Yahoo Finance für Symbol: " + symbol);
         }
-        return priceNode.decimalValue();
+        return inMainUnit(priceNode.decimalValue(), meta.path("currency").asString(""));
+    }
+
+    /** London quotes many securities in pence ("GBp"); prices are kept in pounds. */
+    static BigDecimal inMainUnit(BigDecimal price, String quoteCurrency) {
+        return "GBp".equals(quoteCurrency) ? price.movePointLeft(2) : price;
     }
 
     // Returns the first available closing price on or after the given date (up to 7 days ahead,
@@ -120,7 +126,7 @@ public class PriceService {
             .path("close");
         for (JsonNode c : closes) {
             if (!c.isNull() && c.decimalValue().compareTo(BigDecimal.ZERO) > 0) {
-                return c.decimalValue();
+                return inMainUnit(c.decimalValue(), result.get(0).path("meta").path("currency").asString(""));
             }
         }
         return null;
