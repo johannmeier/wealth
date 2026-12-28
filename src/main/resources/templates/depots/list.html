@@ -75,10 +75,6 @@
               </li>
             </ul>
           </div>
-          <a th:if="${importDepotIds.contains(d.id)}"
-             th:href="@{/depots/{id}/import(id=${d.id})}"
-             class="btn btn-sm btn-outline-secondary"
-             th:attr="title=#{csv.import.title},aria-label=#{csv.import.title}">&#x2B07;</a>
           </div>
         </td>
       </tr>
