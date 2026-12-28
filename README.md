@@ -21,6 +21,9 @@ A personal wealth tracking application to manage and monitor your entire financi
 - Search by name, ISIN or WKN — results are fetched live from Yahoo Finance
 - ISIN is shown in the search results and auto-filled into the form
 - Name, symbol and currency are filled in from the selected result
+- If the criteria `Wertpapierart`, `Allocation`, `Ausschüttung` and `Kategorie` exist under these names, they are pre-selected too:
+  - Bond-related keywords (Bond, Anleihe, Aggregate, Overnight, Money Market, …) with matching base currency → `Risikofrei`
+  - "Acc" / "Accumul" → `Thesaurierend`; "Dist" / "Income" → `Ausschüttend`
 
 ### Classification Criteria
 Securities and accounts are classified through a generic, self-managed criteria system instead of a fixed set of fields:
