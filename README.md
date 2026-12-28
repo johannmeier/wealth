@@ -174,6 +174,8 @@ The PIN is never stored; the user ID is saved per connection to pre-fill the nex
 
 The format is pre-selected automatically based on the depot or bank name. After the import a table shows which positions changed and by how much. Existing securities are matched by ISIN; new securities are enriched via Yahoo Finance. Only quantities that actually changed are written to the database.
 
+Depots have an optional **depot number**. The Consorsbank export contains the depot number, so the import refuses a depot with a different number (a depot without one takes the number over; a depot named with a different number is refused too). Under **Import → Consorsbank (depot from file)** the depot is picked by that number, or created together with the bank "Consorsbank" if neither exists yet.
+
 The Consorsbank export contains no ISIN, so its positions are matched by WKN. An unknown WKN is resolved to an ISIN via onvista; a security with that ISIN gets the WKN assigned, and if there is none, it is created from the ISIN. If no ISIN can be found, the position is listed as skipped rather than guessed — enter the WKN on the existing security (edit security → WKN) and import again.
 
 ---

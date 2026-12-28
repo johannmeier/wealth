@@ -42,13 +42,16 @@ class CsvImportServiceTest {
     @Mock AssetRepository assetRepository;
     @Mock AssetQuantityRepository quantityRepository;
     @Mock AssetSearchService assetSearchService;
+    @Mock de.wsc.wealth.repository.DepotRepository depotRepository;
+    @Mock de.wsc.wealth.repository.BankRepository bankRepository;
 
     CsvImportService service;
     Depot depot;
 
     @BeforeEach
     void setUp() {
-        service = new CsvImportService(assetRepository, quantityRepository, assetSearchService);
+        service = new CsvImportService(assetRepository, quantityRepository, assetSearchService,
+            depotRepository, bankRepository);
         depot = new Depot();
         depot.setName("Consorsbank Depot");
     }
@@ -172,6 +175,97 @@ class CsvImportServiceTest {
     void importConsors_missingHeader_throws() {
         assertThatThrownBy(() -> service.importConsors(stream("a;b\n1;2\n"), depot))
             .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static final String NUMBERED_CSV = "\uFEFFDepot;Inhaber;Portfolio Ansicht;Exportdatum\n"
+        + "458778166;Max Mustermann;Kompakt;28.12.2026, 10:45:12\n\n"
+        + "Positionen\n"
+        + "Name;WKN;Gattung;Stück/Nominal\n"
+        + "Bad;BAD123;ETF;abc\n";
+
+    @Test
+    void importConsors_depotWithOtherNumber_isRejected() {
+        depot.setName("Langfristdepot");
+        depot.setDepotNumber("999");
+
+        assertThatThrownBy(() -> service.importConsors(stream(NUMBERED_CSV), depot))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("458778166").hasMessageContaining("999");
+        verify(quantityRepository, never()).save(any());
+    }
+
+    @Test
+    void importConsors_depotNamedWithOtherNumber_isRejected() {
+        depot.setName("123456");
+
+        assertThatThrownBy(() -> service.importConsors(stream(NUMBERED_CSV), depot))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void importConsors_depotWithoutNumber_takesNumberFromFile() throws IOException {
+        depot.setName("458778166");
+
+        service.importConsors(stream(NUMBERED_CSV), depot);
+
+        assertThat(depot.getDepotNumber()).isEqualTo("458778166");
+        verify(depotRepository).save(depot);
+    }
+
+    @Test
+    void importConsorsCreatingDepot_nothingExists_createsBankAndDepot() throws IOException {
+        when(depotRepository.findFirstByDepotNumber("458778166")).thenReturn(Optional.empty());
+        when(depotRepository.findAll()).thenReturn(java.util.List.of());
+        when(bankRepository.findAll()).thenReturn(java.util.List.of());
+        when(bankRepository.save(any(de.wsc.wealth.domain.Bank.class))).thenAnswer(i -> i.getArgument(0));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(i -> i.getArgument(0));
+
+        CsvImportService.AutoImportResult r = service.importConsorsCreatingDepot(stream(NUMBERED_CSV));
+
+        assertThat(r.depotCreated()).isTrue();
+        assertThat(r.createdBank()).isEqualTo("Consorsbank");
+        assertThat(r.depot().getName()).isEqualTo("458778166");
+        assertThat(r.depot().getDepotNumber()).isEqualTo("458778166");
+        assertThat(r.depot().getBank().getName()).isEqualTo("Consorsbank");
+    }
+
+    @Test
+    void importConsorsCreatingDepot_consorsBankExists_isReused() throws IOException {
+        de.wsc.wealth.domain.Bank bank = new de.wsc.wealth.domain.Bank();
+        bank.setName("Consorsbank AG");
+        when(depotRepository.findFirstByDepotNumber("458778166")).thenReturn(Optional.empty());
+        when(depotRepository.findAll()).thenReturn(java.util.List.of());
+        when(bankRepository.findAll()).thenReturn(java.util.List.of(bank));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(i -> i.getArgument(0));
+
+        CsvImportService.AutoImportResult r = service.importConsorsCreatingDepot(stream(NUMBERED_CSV));
+
+        assertThat(r.createdBank()).isNull();
+        assertThat(r.depot().getBank()).isSameAs(bank);
+        verify(bankRepository, never()).save(any());
+    }
+
+    @Test
+    void importConsorsCreatingDepot_depotNamedAsNumber_isFoundAndGetsNumber() throws IOException {
+        Depot existing = new Depot();
+        existing.setName("458778166");
+        when(depotRepository.findFirstByDepotNumber("458778166")).thenReturn(Optional.empty());
+        when(depotRepository.findAll()).thenReturn(java.util.List.of(existing));
+        when(depotRepository.save(existing)).thenReturn(existing);
+
+        CsvImportService.AutoImportResult r = service.importConsorsCreatingDepot(stream(NUMBERED_CSV));
+
+        assertThat(r.depotCreated()).isFalse();
+        assertThat(r.depot()).isSameAs(existing);
+        assertThat(existing.getDepotNumber()).isEqualTo("458778166");
+        verify(bankRepository, never()).save(any());
+    }
+
+    @Test
+    void importConsorsCreatingDepot_withoutDepotNumber_throws() {
+        assertThatThrownBy(() -> service.importConsorsCreatingDepot(
+                stream("Name;WKN;Gattung;Stück/Nominal\nX;ABC123;ETF;1\n")))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Depotnummer");
     }
 
     private static Asset asset(String wkn, String name) {

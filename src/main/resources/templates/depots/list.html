@@ -44,7 +44,7 @@
                           data-update-today=${depotLastChanged.containsKey(d.id) and depotLastChanged.get(d.id).isEqual(#temporals.createToday())}"/>
         </td>
         <td th:text="${d.bank?.name ?: '-'}"></td>
-        <td th:text="${d.name}"></td>
+        <td><span th:text="${d.name}"></span><small th:if="${d.depotNumber != null and d.depotNumber != d.name}" class="text-muted ms-1" th:text="|(${d.depotNumber})|"></small></td>
         <td th:text="${d.description ?: '-'}"></td>
         <td class="text-end">
           <span th:with="val=${depotValues.get(d.id)}"
