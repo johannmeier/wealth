@@ -26,6 +26,9 @@ public class Depot {
         jointly owned depot split evenly. Null means fully owned (100%). */
     private BigDecimal ownershipShare;
 
+    /** The bank's own account number of the depot, if known; used to check CSV imports against the depot. */
+    private String depotNumber;
+
     public Depot() {}
 
     public Long getId() { return id; }
@@ -36,6 +39,10 @@ public class Depot {
     public void setDescription(String description) { this.description = description; }
     public Bank getBank() { return bank; }
     public void setBank(Bank bank) { this.bank = bank; }
+    public String getDepotNumber() { return depotNumber; }
+    public void setDepotNumber(String depotNumber) {
+        this.depotNumber = depotNumber == null || depotNumber.isBlank() ? null : depotNumber.strip();
+    }
     public BigDecimal getOwnershipShare() { return ownershipShare; }
     public void setOwnershipShare(BigDecimal ownershipShare) { this.ownershipShare = ownershipShare; }
 

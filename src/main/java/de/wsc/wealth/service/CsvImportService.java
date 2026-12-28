@@ -4,6 +4,8 @@ import de.wsc.wealth.domain.*;
 import de.wsc.wealth.dto.ChangedPosition;
 import de.wsc.wealth.repository.AssetQuantityRepository;
 import de.wsc.wealth.repository.AssetRepository;
+import de.wsc.wealth.repository.BankRepository;
+import de.wsc.wealth.repository.DepotRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -41,10 +43,16 @@ public class CsvImportService {
     private final AssetRepository assetRepository;
     private final AssetQuantityRepository quantityRepository;
     private final AssetSearchService assetSearchService;
+    private final DepotRepository depotRepository;
+    private final BankRepository bankRepository;
 
     public CsvImportService(AssetRepository assetRepository,
                             AssetQuantityRepository quantityRepository,
-                            AssetSearchService assetSearchService) {
+                            AssetSearchService assetSearchService,
+                            DepotRepository depotRepository,
+                            BankRepository bankRepository) {
+        this.depotRepository = depotRepository;
+        this.bankRepository = bankRepository;
         this.assetRepository = assetRepository;
         this.quantityRepository = quantityRepository;
         this.assetSearchService = assetSearchService;
@@ -135,23 +143,119 @@ public class CsvImportService {
         return persist(positions, depot, skipped);
     }
 
-    /**
-     * Consorsbank "Depotübersicht" export (UTF-8 with BOM, semicolon-separated). It starts with a few
-     * summary lines, followed by a "Positionen" section whose header row is
-     * {@code Name;WKN;Gattung;Stück/Nominal;...}. The export has no ISIN, so securities are matched by WKN.
-     */
+    /** A parsed Consorsbank export: the depot number from its header and the positions by WKN. */
+    private record ConsorsFile(String depotNumber, Map<String, BigDecimal> positions,
+                               Map<String, String> names, List<String> skipped) {}
+
+    /** Outcome of an import that finds or creates the depot itself. */
+    public record AutoImportResult(ImportResult result, Depot depot, boolean depotCreated, String createdBank) {}
+
+    /** Imports a Consorsbank export into the given depot, after checking that the file's depot number fits it. */
     public ImportResult importConsors(InputStream in, Depot depot) throws IOException {
+        ConsorsFile file = parseConsors(in);
+        verifyDepotNumber(file.depotNumber(), depot);
+        return persistConsors(file, depot);
+    }
+
+    /**
+     * Imports a Consorsbank export into the depot with the file's depot number. The depot is found by its
+     * depot number (or by a name equal to the number); if none exists, it is created, together with the
+     * Consorsbank bank if there is no bank of that name yet.
+     */
+    public AutoImportResult importConsorsCreatingDepot(InputStream in) throws IOException {
+        ConsorsFile file = parseConsors(in);
+        String number = file.depotNumber();
+        if (number == null || number.isBlank()) {
+            throw new IllegalArgumentException("Consorsbank CSV: Depotnummer nicht gefunden.");
+        }
+        Optional<Depot> existing = depotRepository.findFirstByDepotNumber(number)
+            .or(() -> depotRepository.findAll().stream()
+                .filter(d -> d.getName() != null && number.equals(d.getName().strip()))
+                .findFirst());
+        Depot depot;
+        boolean depotCreated = false;
+        String createdBank = null;
+        if (existing.isPresent()) {
+            depot = existing.get();
+            if (depot.getDepotNumber() == null) {
+                depot.setDepotNumber(number);
+                depot = depotRepository.save(depot);
+            }
+        } else {
+            Bank bank = bankRepository.findAll().stream()
+                .filter(b -> b.getName() != null && b.getName().toLowerCase(Locale.ROOT).contains("consors"))
+                .findFirst().orElse(null);
+            if (bank == null) {
+                bank = new Bank();
+                bank.setName("Consorsbank");
+                bank = bankRepository.save(bank);
+                createdBank = bank.getName();
+                log.info("Bank {} angelegt", bank.getName());
+            }
+            depot = new Depot();
+            depot.setName(number);
+            depot.setDepotNumber(number);
+            depot.setBank(bank);
+            depot = depotRepository.save(depot);
+            depotCreated = true;
+            log.info("Depot {} bei {} angelegt", number, bank.getName());
+        }
+        return new AutoImportResult(persistConsors(file, depot), depot, depotCreated, createdBank);
+    }
+
+    /**
+     * The depot must be the one the file was exported from. A depot with a number has to match it; one
+     * without takes the number over (the first import fixes it), unless its name is a different number.
+     */
+    private void verifyDepotNumber(String fileNumber, Depot depot) {
+        if (fileNumber == null || fileNumber.isBlank()) return;
+        String own = depot.getDepotNumber();
+        if (own != null) {
+            if (!own.equals(fileNumber)) {
+                throw new IllegalArgumentException("Die Depotnummer in der Datei (" + fileNumber
+                    + ") passt nicht zum Depot \"" + depot.getName() + "\" (Depotnummer " + own + ").");
+            }
+            return;
+        }
+        String name = depot.getName() == null ? "" : depot.getName().strip();
+        if (name.matches("\\d+") && !name.equals(fileNumber)) {
+            throw new IllegalArgumentException("Die Depotnummer in der Datei (" + fileNumber
+                + ") passt nicht zum Depot \"" + depot.getName() + "\".");
+        }
+        depot.setDepotNumber(fileNumber);
+        depotRepository.save(depot);
+        log.info("Depotnummer {} am Depot {} gespeichert", fileNumber, depot.getName());
+    }
+
+    /**
+     * Consorsbank "Depotübersicht" export (UTF-8 with BOM, semicolon-separated). It starts with the line
+     * {@code Depot;Inhaber;...} and the depot number, then a few summary lines, followed by a "Positionen"
+     * section whose header row is {@code Name;WKN;Gattung;Stück/Nominal;...}. The export has no ISIN, so
+     * securities are matched by WKN.
+     */
+    private ConsorsFile parseConsors(InputStream in) throws IOException {
         Map<String, BigDecimal> positions = new LinkedHashMap<>();
         Map<String, String> names = new HashMap<>();
         List<String> skipped = new ArrayList<>();
+        String depotNumber = null;
 
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             int wknIdx = -1, qtyIdx = -1, nameIdx = -1;
+            boolean numberNext = false;
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.startsWith("\uFEFF")) line = line.substring(1);
                 List<String> fields = parseCsvLine(line, ';');
                 if (wknIdx < 0) {
+                    if (numberNext) {
+                        numberNext = false;
+                        if (!fields.get(0).isBlank()) depotNumber = fields.get(0).trim();
+                        continue;
+                    }
+                    if (fields.size() > 1 && "Depot".equals(fields.get(0).trim()) && fields.contains("Inhaber")) {
+                        numberNext = true;
+                        continue;
+                    }
                     // Skip the summary lines until the positions header row
                     int w = fields.indexOf("WKN");
                     int q = -1;
@@ -177,8 +281,13 @@ public class CsvImportService {
                 throw new IllegalArgumentException("Consorsbank CSV: Spalten WKN oder Stück/Nominal nicht gefunden.");
             }
         }
-        return persist(positions, depot, skipped, (wkn, newAssets) -> findByWkn(wkn, newAssets).orElseGet(() -> {
-            String name = names.get(wkn);
+        return new ConsorsFile(depotNumber, positions, names, skipped);
+    }
+
+    private ImportResult persistConsors(ConsorsFile file, Depot depot) {
+        List<String> skipped = file.skipped();
+        return persist(file.positions(), depot, skipped, (wkn, newAssets) -> findByWkn(wkn, newAssets).orElseGet(() -> {
+            String name = file.names().get(wkn);
             skipped.add((name != null && !name.isBlank() ? name + " " : "") + "(WKN " + wkn
                 + ": keine ISIN gefunden, bitte WKN beim Wertpapier eintragen)");
             return null;

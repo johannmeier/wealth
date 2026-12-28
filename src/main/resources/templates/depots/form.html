@@ -24,6 +24,11 @@
       </select>
     </div>
     <div class="mb-3">
+      <label class="form-label" th:text="#{field.depot-number}">Depotnummer</label>
+      <input type="text" th:field="*{depotNumber}" class="form-control"/>
+      <div class="form-text" th:text="#{field.depot-number.hint}">Optional.</div>
+    </div>
+    <div class="mb-3">
       <label class="form-label" th:text="#{col.description}">Beschreibung</label>
       <input type="text" th:field="*{description}" class="form-control"/>
     </div>
