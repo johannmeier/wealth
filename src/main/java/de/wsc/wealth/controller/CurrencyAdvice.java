@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @ControllerAdvice
 public class CurrencyAdvice {
@@ -47,11 +46,13 @@ public class CurrencyAdvice {
         model.addAttribute("eurToDisplayRate", rate != null ? rate : BigDecimal.ONE);
         model.addAttribute("currentUri", request.getRequestURI());
         model.addAttribute("navCriteriaDefinitions", criteriaService.findAll());
+        // Consorsbank and DKB files name their depot and have their own menu entries; only FondsDepotBank
+        // needs the depot to be picked
         List<Depot> importDepots = depotService.findAll().stream()
-            .filter(d -> CsvImportService.detectFormat(d) != null)
+            .filter(d -> "fdb".equals(CsvImportService.detectFormat(d)))
             .toList();
         model.addAttribute("navImportDepots", importDepots);
-        model.addAttribute("importDepotIds", importDepots.stream().map(Depot::getId).collect(Collectors.toSet()));
+        model.addAttribute("navDepotBankHints", depotService.getBankHintsByDepotId());
         model.addAttribute("paywallEnabled", licenseService.isPaywallEnabled());
         model.addAttribute("licensedCoins", licenseService.isFeatureEnabled(LicenseFeature.COINS));
         // Gates full criteria management (/criteria, "+ Neu"): custom-criteria creation and the

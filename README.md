@@ -176,7 +176,7 @@ The PIN is never stored; the user ID is saved per connection to pre-fill the nex
 
 ### How to import
 1. Export your depot positions as CSV from the bank's web interface
-2. In the app, pick the depot under **Import → CSV Import**, or click the ⬇ import icon next to its actions menu under **Depots** (both available for DKB, FondsDepotBank and Consorsbank depots)
+2. In the app, use **Import → DKB (depot from file)** or **Import → Consorsbank (depot from file)**; for FondsDepotBank pick the depot in the **Import** menu
 3. Select the format and upload the file
 
 The format is pre-selected automatically based on the depot or bank name. After the import a table shows which positions changed and by how much. Existing securities are matched by ISIN; new securities are enriched via Yahoo Finance. Only quantities that actually changed are written to the database.

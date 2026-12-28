@@ -167,6 +167,7 @@
           <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" th:text="#{nav.import}"
              th:classappend="${currentUri.startsWith('/bullionvault') or currentUri.startsWith('/traderepublic') or currentUri.startsWith('/ibkr') or currentUri.startsWith('/etoro') or currentUri.startsWith('/fints') or currentUri.startsWith('/import/') or currentUri.endsWith('/import')} ? ' active' : ''">Import</a>
           <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header" th:text="#{api.import.title}">API-Import</h6></li>
             <li><a class="dropdown-item" th:href="@{/bullionvault}"
                    th:classappend="${currentUri.startsWith('/bullionvault')} ? ' active' : ''">BullionVault</a></li>
             <li><a class="dropdown-item" th:href="@{/traderepublic}"
@@ -184,7 +185,8 @@
             <li><a class="dropdown-item" th:href="@{/import/dkb}" th:text="#{csv.import.dkb.menu}"
                    th:classappend="${currentUri == '/import/dkb'} ? ' active' : ''">DKB</a></li>
             <li th:each="d : ${navImportDepots}">
-              <a class="dropdown-item" th:href="@{/depots/{id}/import(id=${d.id})}" th:text="${d.name}"
+              <a class="dropdown-item" th:href="@{/depots/{id}/import(id=${d.id})}"
+                 th:text="${navDepotBankHints.get(d.id) != null} ? |${navDepotBankHints.get(d.id)} (${d.name})| : ${d.name}"
                  th:classappend="${currentUri == '/depots/' + d.id + '/import'} ? ' active' : ''">Depot</a>
             </li>
           </ul>
