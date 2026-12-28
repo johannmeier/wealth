@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -265,6 +266,53 @@ class CsvImportServiceTest {
     void importConsorsCreatingDepot_withoutDepotNumber_throws() {
         assertThatThrownBy(() -> service.importConsorsCreatingDepot(
                 stream("Name;WKN;Gattung;Stück/Nominal\nX;ABC123;ETF;1\n")))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Depotnummer");
+    }
+
+    private static final String DKB_CSV = "\uFEFFDatum der Erstellung;Depotnummer;Wertpapierbezeichnung;WKN;ISIN;Einstiegskurs;Bewertungskurs;Stückzahl\n"
+        + "28.12.2026;500000001;ISV-GOLD;A1JKQJ;IE00B6R52036;\"1,00 €\";\"2,00 €\";10\n";
+
+    @Test
+    void importDkbCreatingDepot_nothingExists_createsBankDepotAndSecurity() throws IOException {
+        when(depotRepository.findFirstByDepotNumber("500000001")).thenReturn(Optional.empty());
+        when(depotRepository.findAll()).thenReturn(java.util.List.of());
+        when(bankRepository.findAll()).thenReturn(java.util.List.of());
+        when(bankRepository.save(any(de.wsc.wealth.domain.Bank.class))).thenAnswer(i -> i.getArgument(0));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(i -> i.getArgument(0));
+        when(assetRepository.save(any(Asset.class))).thenAnswer(i -> i.getArgument(0));
+
+        CsvImportService.AutoImportResult r = service.importDkbCreatingDepot(stream(DKB_CSV));
+
+        assertThat(r.depotCreated()).isTrue();
+        assertThat(r.createdBank()).isEqualTo("DKB");
+        assertThat(r.depot().getDepotNumber()).isEqualTo("500000001");
+        assertThat(r.depot().getBank().getName()).isEqualTo("DKB");
+        assertThat(r.result().newAssets()).containsExactly("IE00B6R52036");
+        assertThat(r.result().positionsUpdated()).isEqualTo(1);
+        verify(assetRepository, org.mockito.Mockito.atLeastOnce()).save(org.mockito.ArgumentMatchers.argThat((Asset a) -> "A1JKQJ".equals(a.getWkn())));
+    }
+
+    @Test
+    void importDkbCreatingDepot_dkbBankExists_isReused() throws IOException {
+        de.wsc.wealth.domain.Bank bank = new de.wsc.wealth.domain.Bank();
+        bank.setName("Deutsche Kreditbank (DKB)");
+        when(depotRepository.findFirstByDepotNumber("500000001")).thenReturn(Optional.empty());
+        when(depotRepository.findAll()).thenReturn(java.util.List.of());
+        when(bankRepository.findAll()).thenReturn(java.util.List.of(bank));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(i -> i.getArgument(0));
+        when(assetRepository.save(any(Asset.class))).thenAnswer(i -> i.getArgument(0));
+
+        CsvImportService.AutoImportResult r = service.importDkbCreatingDepot(stream(DKB_CSV));
+
+        assertThat(r.createdBank()).isNull();
+        assertThat(r.depot().getBank()).isSameAs(bank);
+        verify(bankRepository, never()).save(any());
+    }
+
+    @Test
+    void importDkbCreatingDepot_withoutDepotNumber_throws() {
+        assertThatThrownBy(() -> service.importDkbCreatingDepot(
+                stream("ISIN;Stückzahl\nIE00B6R52036;1\n")))
             .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Depotnummer");
     }
 

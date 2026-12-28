@@ -11,9 +11,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 @Service
 public class AssetSearchService {
@@ -63,18 +65,34 @@ public class AssetSearchService {
 
     /** Picks the ISIN of the hit whose WKN equals the requested one; other (fuzzy) hits are ignored. */
     static Optional<String> parseIsinForWkn(String json, String wkn) {
+        return onvistaValue(json, "wkn", wkn, "isin").map(isin -> isin.toUpperCase(Locale.ROOT));
+    }
+
+    /** Picks the exchange symbol (e.g. "4GLD") of the onvista hit with exactly this ISIN. */
+    static Optional<String> parseSymbolForIsin(String json, String isin) {
+        return onvistaValue(json, "isin", isin, "symbol");
+    }
+
+    /**
+     * onvista answers an exact match in {@code instrument} (for some securities, e.g. ETCs, only there)
+     * and further hits in {@code facets[].results}.
+     */
+    private static Optional<String> onvistaValue(String json, String keyField, String key, String valueField) {
         try {
-            JsonNode facets = new tools.jackson.databind.ObjectMapper().readTree(json).path("facets");
-            for (JsonNode facet : facets) {
-                for (JsonNode hit : facet.path("results")) {
-                    String isin = hit.path("isin").asString("");
-                    if (!isin.isBlank() && wkn.equalsIgnoreCase(hit.path("wkn").asString(""))) {
-                        return Optional.of(isin.strip().toUpperCase(java.util.Locale.ROOT));
-                    }
+            JsonNode root = new tools.jackson.databind.ObjectMapper().readTree(json);
+            List<JsonNode> hits = new ArrayList<>();
+            hits.add(root.path("instrument"));
+            for (JsonNode facet : root.path("facets")) {
+                for (JsonNode hit : facet.path("results")) hits.add(hit);
+            }
+            for (JsonNode hit : hits) {
+                String value = hit.path(valueField).asString("");
+                if (!value.isBlank() && key.equalsIgnoreCase(hit.path(keyField).asString(""))) {
+                    return Optional.of(value.strip());
                 }
             }
         } catch (Exception e) {
-            log.debug("Unparseable ISIN lookup response: {}", e.getMessage());
+            log.debug("Unparseable onvista response: {}", e.getMessage());
         }
         return Optional.empty();
     }
@@ -96,10 +114,16 @@ public class AssetSearchService {
                 Map<String, String> r = new HashMap<>();
                 String exchange = q.path("exchange").asString("");
                 String currency = q.path("currency").asString("");
-                if (currency.isBlank()) currency = currencyForExchange(exchange);
                 String longName = q.path("longname").asString("");
                 String name = q.path("shortname").asString("");
-                if (longName.isBlank()) longName = fetchLongName(q.path("symbol").asString(""));
+                // The search usually has no currency and often no full name; the chart data has both.
+                // The exchange says little about the currency (London lists many funds in USD).
+                if (currency.isBlank() || longName.isBlank()) {
+                    JsonNode meta = chartMeta(q.path("symbol").asString(""));
+                    if (longName.isBlank()) longName = meta.path("longName").asString("");
+                    if (currency.isBlank()) currency = meta.path("currency").asString("").toUpperCase(Locale.ROOT);
+                }
+                if (currency.isBlank()) currency = currencyForExchange(exchange);
                 r.put("name", longName.isBlank() ? name : longName);
                 r.put("symbol", q.path("symbol").asString(""));
                 r.put("exchange", exchange);
@@ -115,8 +139,10 @@ public class AssetSearchService {
             }
             if (results.isEmpty()) {
                 Map<String, String> direct = tryDirectSymbol(query, baseCurrency);
+                if (direct.isEmpty()) direct = tryXetraSymbol(query, baseCurrency);
                 if (!direct.isEmpty()) results.add(direct);
             }
+            addXetraListingIfSterling(query, results, baseCurrency);
             shareDistributionPolicy(query, results);
             return results;
         } catch (Exception e) {
@@ -127,18 +153,87 @@ public class AssetSearchService {
         }
     }
 
-    /** The search often returns no or only a truncated name; the chart data usually has the full one. */
-    private String fetchLongName(String symbol) {
-        if (symbol.isBlank()) return "";
+    /** The "meta" block of the chart data; empty if the symbol is unknown or the request fails. */
+    private JsonNode chartMeta(String symbol) {
+        if (symbol.isBlank()) return objectMapper.createObjectNode();
         try {
             String json = restClient.get()
                 .uri("https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1d&interval=1d", symbol)
                 .retrieve().body(String.class);
-            return objectMapper.readTree(json).path("chart").path("result").path(0)
-                .path("meta").path("longName").asString("");
+            return objectMapper.readTree(json).path("chart").path("result").path(0).path("meta");
         } catch (Exception e) {
-            log.debug("Long name lookup failed for '{}': {}", symbol, e.getMessage());
-            return "";
+            log.debug("Chart lookup failed for '{}': {}", symbol, e.getMessage());
+            return objectMapper.createObjectNode();
+        }
+    }
+
+    /**
+     * For an ISIN, Yahoo often names only the London listing, in pounds or pence, although the security is
+     * also traded in EUR. Imports take the first result, so the Xetra listing is put in front of it.
+     */
+    private void addXetraListingIfSterling(String query, List<Map<String, String>> results, String baseCurrency) {
+        String isin = query.strip().toUpperCase(Locale.ROOT);
+        if (!isin.matches("[A-Z]{2}[A-Z0-9]{9}[0-9]") || results.isEmpty()
+                || !"GBP".equals(results.get(0).get("currency"))) return;
+        Map<String, String> london = results.get(0);
+        Optional<String> onvistaSymbol = Optional.empty();
+        try {
+            String json = restClient.get().uri(ONVISTA_SEARCH_URL, isin).retrieve().body(String.class);
+            onvistaSymbol = parseSymbolForIsin(json, isin);
+        } catch (Exception e) {
+            log.warn("Symbol lookup for ISIN '{}' failed: {}", isin, e.getMessage());
+        }
+        xetraListing(london, onvistaSymbol, this::chartMeta).ifPresent(xetra -> {
+            String type = "AKTIE".equals(xetra.get("type")) ? "EQUITY" : "";
+            xetra.put("assetAllocation",
+                mapAssetAllocation(xetra.get("name"), xetra.get("symbol"), type, "EUR", baseCurrency));
+            results.add(0, xetra);
+        });
+    }
+
+    /**
+     * The EUR listing on Xetra of the security listed in London. onvista's symbol belongs to the ISIN and is
+     * trusted; the London ticker may stand for something else on Xetra, so there the names must be equal.
+     */
+    static Optional<Map<String, String>> xetraListing(Map<String, String> london, Optional<String> onvistaSymbol,
+                                                      Function<String, JsonNode> chartMeta) {
+        if (onvistaSymbol.isPresent()) {
+            String symbol = onvistaSymbol.get() + ".DE";
+            if ("EUR".equals(chartMeta.apply(symbol).path("currency").asString(""))) {
+                return Optional.of(onXetra(london, symbol));
+            }
+        }
+        String symbol = london.getOrDefault("symbol", "").replaceFirst("\\.[A-Z]+$", "") + ".DE";
+        JsonNode meta = chartMeta.apply(symbol);
+        boolean sameName = meta.path("longName").asString("").equalsIgnoreCase(london.getOrDefault("name", ""));
+        return "EUR".equals(meta.path("currency").asString("")) && sameName
+            ? Optional.of(onXetra(london, symbol))
+            : Optional.empty();
+    }
+
+    private static Map<String, String> onXetra(Map<String, String> london, String symbol) {
+        Map<String, String> r = new HashMap<>(london);
+        r.put("symbol", symbol);
+        r.put("exchange", "GER");
+        r.put("currency", "EUR");
+        return r;
+    }
+
+    /**
+     * Yahoo's search doesn't know every ISIN (e.g. Xetra-Gold, DE000A0S9GB0). onvista names the exchange
+     * symbol, under which Yahoo lists the security on Xetra.
+     */
+    private Map<String, String> tryXetraSymbol(String query, String baseCurrency) {
+        String isin = query.strip().toUpperCase(Locale.ROOT);
+        if (!isin.matches("[A-Z]{2}[A-Z0-9]{9}[0-9]")) return Map.of();
+        try {
+            String json = restClient.get().uri(ONVISTA_SEARCH_URL, isin).retrieve().body(String.class);
+            return parseSymbolForIsin(json, isin)
+                .map(symbol -> tryDirectSymbol(symbol + ".DE", baseCurrency))
+                .orElseGet(Map::of);
+        } catch (Exception e) {
+            log.warn("Symbol lookup for ISIN '{}' failed: {}", isin, e.getMessage());
+            return Map.of();
         }
     }
 
@@ -171,7 +266,7 @@ public class AssetSearchService {
             String exchange = meta.path("exchangeName").asString("");
             String currency = meta.path("currency").asString("");
             Map<String, String> r = new HashMap<>();
-            r.put("name", meta.path("shortName").asString(sym));
+            r.put("name", meta.path("longName").asString(meta.path("shortName").asString(sym)));
             r.put("symbol", sym);
             r.put("exchange", exchange);
             r.put("currency", currency.isBlank() ? currencyForExchange(exchange) : currency);

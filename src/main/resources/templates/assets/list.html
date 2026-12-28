@@ -89,7 +89,8 @@
           <td>
             <div class="dropdown">
               <button class="btn btn-sm btn-outline-secondary" type="button"
-                      data-bs-toggle="dropdown" th:attr="aria-label=#{common.actions}">&#x2630;</button>
+                      data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                      th:attr="aria-label=#{common.actions}">&#x2630;</button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" th:href="@{/assets/{id}/edit(id=${s.id})}" th:text="#{common.edit}">Bearbeiten</a></li>
                 <li><a class="dropdown-item" th:href="@{/assets/{id}/quantities(id=${s.id})}" th:text="#{page.assets.quantities.title}">Bestände</a></li>
@@ -212,18 +213,6 @@
 <script th:src="@{/js/row-highlight.js}"></script>
 <script th:inline="javascript">
   wealthRowHighlight('assets', /*[[${highlightId}]]*/ null);
-
-  // Price refresh takes a while: show a spinner and block repeated clicks until the page reloads
-  document.querySelectorAll('form[data-busy]').forEach(function (form) {
-    const btn = form.querySelector('button[type=submit]');
-    const spinner = btn.querySelector('.spinner-border');
-    form.addEventListener('submit', function () {
-      // disable after the submit has started, otherwise the form would not be sent
-      setTimeout(function () { btn.disabled = true; spinner.classList.remove('d-none'); spinner.removeAttribute('aria-hidden'); }, 0);
-    });
-    // coming back via the browser's back button must not show a stuck button
-    window.addEventListener('pageshow', function () { btn.disabled = false; spinner.classList.add('d-none'); });
-  });
 </script>
 </body>
 </html>

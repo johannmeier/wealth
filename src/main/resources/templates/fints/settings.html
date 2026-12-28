@@ -291,6 +291,7 @@
     form.addEventListener('submit', function () {
       document.getElementById('fints-progress-message').textContent = form.dataset.progressMessage;
       document.getElementById('fints-progress-overlay').style.display = 'flex';
+      document.documentElement.classList.add('wealth-busy');
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
     });

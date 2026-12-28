@@ -84,7 +84,7 @@ public class FintsService {
         // a misreading of Consorsbank's own documentation — but FinTS 4.0 was never adopted by any
         // bank (the market stayed on FinTS 3.0), and HBCI4Java has never shipped a "hbci-400.xml"
         // syntax file for it at all, in any version checked (3.x through 4.1.18).
-        new BankDefault("Consorsbank", "76030080", "https://brokerage-hbci.consorsbank.de/hbci", "", HBCIVersion.HBCI_300.getId())
+        new BankDefault("Consorsbank", "76030080", "https://brokerage-hbci.consorsbank.de/hbci", "901", HBCIVersion.HBCI_300.getId())
     ));
 
     private final FintsConfigRepository configRepository;
@@ -733,38 +733,56 @@ public class FintsService {
     }
 
     /**
-     * Reuses an existing Depot for this bank whose name already contains the bank-reported depot
-     * number (matches the common practice of naming a depot with its number, e.g.
-     * "Consorsbank 123456789") — avoids collapsing multiple real depots under one login into a
-     * single Depot record. Falls back to a single bank-named depot when no number was reported at
-     * all (e.g. a bank that doesn't expose one), and creates a new depot when no existing one's
-     * name matches a reported number.
+     * Reuses an existing Depot of this bank, preferably the one with the bank-reported depot number,
+     * else one whose name contains it (e.g. "Consorsbank 123456789") — avoids collapsing multiple
+     * real depots under one login into a single Depot record. A depot carrying a different number is
+     * never taken. A matched depot without a number takes it over if the match is unambiguous.
+     * Falls back to a single bank-named depot when no number was reported at all (e.g. a bank that
+     * doesn't expose one), and creates a new depot when nothing matches a reported number.
      */
     private Depot resolveDepot(Bank bank, String depotNumber, BigDecimal ownershipShare, boolean onlyDepotReported) {
         if (depotNumber.isBlank()) {
             return depotRepository.findByBankIdAndName(bank.getId(), bank.getName())
-                .orElseGet(() -> {
-                    Depot d = new Depot();
-                    d.setName(bank.getName());
-                    d.setBank(bank);
-                    d.setOwnershipShare(ownershipShare);
-                    return depotRepository.save(d);
-                });
+                .orElseGet(() -> createDepot(bank, bank.getName(), null, ownershipShare));
         }
+        String number = depotNumber.strip();
         List<Depot> bankDepots = depotRepository.findByBankIdOrderByNameAsc(bank.getId());
-        return bankDepots.stream()
-            .filter(d -> d.getName() != null && d.getName().contains(depotNumber))
-            .findFirst()
-            // The bank reports exactly one depot and the user has exactly one manually created
-            // depot for it (e.g. named just "DKB", without the number): that's the same depot.
-            .or(() -> onlyDepotReported && bankDepots.size() == 1 ? Optional.of(bankDepots.get(0)) : Optional.empty())
-            .orElseGet(() -> {
-                Depot d = new Depot();
-                d.setName(bank.getName() + " " + depotNumber);
-                d.setBank(bank);
-                d.setOwnershipShare(ownershipShare);
-                return depotRepository.save(d);
-            });
+        Optional<Depot> byNumber = bankDepots.stream()
+            .filter(d -> number.equals(d.getDepotNumber()))
+            .findFirst();
+        if (byNumber.isPresent()) return byNumber.get();
+
+        List<Depot> unnumbered = bankDepots.stream().filter(d -> d.getDepotNumber() == null).toList();
+        List<Depot> byName = unnumbered.stream()
+            .filter(d -> d.getName() != null && d.getName().contains(number))
+            .toList();
+        if (!byName.isEmpty()) {
+            return byName.size() == 1 ? assignDepotNumber(byName.get(0), number) : byName.get(0);
+        }
+        // The bank reports exactly one depot and the user has exactly one manually created
+        // depot for it (e.g. named just "DKB", without the number): that's the same depot.
+        // Not if its name is itself a number, i.e. another depot's number.
+        if (onlyDepotReported && bankDepots.size() == 1 && unnumbered.size() == 1) {
+            Depot only = unnumbered.get(0);
+            if (only.getName() == null || !only.getName().strip().matches("\\d+")) {
+                return assignDepotNumber(only, number);
+            }
+        }
+        return createDepot(bank, bank.getName() + " " + number, number, ownershipShare);
+    }
+
+    private Depot assignDepotNumber(Depot depot, String number) {
+        depot.setDepotNumber(number);
+        return depotRepository.save(depot);
+    }
+
+    private Depot createDepot(Bank bank, String name, String depotNumber, BigDecimal ownershipShare) {
+        Depot d = new Depot();
+        d.setName(name);
+        d.setDepotNumber(depotNumber);
+        d.setBank(bank);
+        d.setOwnershipShare(ownershipShare);
+        return depotRepository.save(d);
     }
 
     private Asset createAssetFromIsin(String isin, String fallbackName, List<String> newAssets) {

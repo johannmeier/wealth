@@ -238,6 +238,7 @@ class FintsServiceTest {
         depot.setId(20L);
         depot.setName("Consorsbank DEPOT1");
         when(depotRepository.findByBankIdOrderByNameAsc(3L)).thenReturn(List.of(depot));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Asset asset = new Asset();
         asset.setId(30L);
@@ -271,6 +272,7 @@ class FintsServiceTest {
         depot.setId(21L);
         depot.setName("Norisbank DEPOT1");
         when(depotRepository.findByBankIdOrderByNameAsc(4L)).thenReturn(List.of(depot));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Asset asset = new Asset();
         asset.setId(31L);
@@ -356,8 +358,10 @@ class FintsServiceTest {
 
         fintsService.persistData(config, raw);
 
-        verify(depotRepository).save(argThat(d -> "Consorsbank 111".equals(d.getName())));
-        verify(depotRepository).save(argThat(d -> "Consorsbank 222".equals(d.getName())));
+        verify(depotRepository).save(argThat(d -> "Consorsbank 111".equals(d.getName())
+            && "111".equals(d.getDepotNumber())));
+        verify(depotRepository).save(argThat(d -> "Consorsbank 222".equals(d.getName())
+            && "222".equals(d.getDepotNumber())));
     }
 
     @Test
@@ -446,6 +450,7 @@ class FintsServiceTest {
         existing.setName("DKB");
         existing.setBank(bank);
         when(depotRepository.findByBankIdOrderByNameAsc(5L)).thenReturn(List.of(existing));
+        when(depotRepository.save(any(Depot.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Asset asset = new Asset();
         asset.setId(40L);
@@ -458,10 +463,79 @@ class FintsServiceTest {
 
         RawFintsResult raw = new RawFintsResult(
             Collections.emptyList(),
-            List.of(new RawPosition("501631766", "DE0000000001", "Fund A", new BigDecimal("3"))));
+            List.of(new RawPosition("500000001", "DE0000000001", "Fund A", new BigDecimal("3"))));
 
         fintsService.persistData(config, raw);
 
+        verify(depotRepository).save(existing);
+        assertThat(existing.getDepotNumber()).isEqualTo("500000001");
+    }
+
+    @Test
+    void persistData_matchesDepotByDepotNumberAmongSeveralDepots() {
+        Depot other = depot("Altes Depot", null);
+        Depot numbered = depot("Aktiendepot", "111");
+
+        persistSinglePosition("111", other, numbered);
+
         verify(depotRepository, never()).save(any(Depot.class));
+        verify(quantityRepository).save(argThat(q -> q.getDepot() == numbered));
+    }
+
+    @Test
+    void persistData_withSingleDepotCarryingAnotherNumber_createsNewDepot() {
+        Depot existing = depot("DKB", "999");
+
+        persistSinglePosition("111", existing);
+
+        assertThat(existing.getDepotNumber()).isEqualTo("999");
+        verify(depotRepository).save(argThat(d -> d != existing && "111".equals(d.getDepotNumber())));
+    }
+
+    @Test
+    void persistData_withSingleDepotNamedWithAnotherNumber_createsNewDepot() {
+        Depot existing = depot("999", null);
+
+        persistSinglePosition("111", existing);
+
+        assertThat(existing.getDepotNumber()).isNull();
+        verify(depotRepository).save(argThat(d -> d != existing && "111".equals(d.getDepotNumber())));
+    }
+
+    @Test
+    void persistData_withSeveralDepotNamesContainingNumber_doesNotStoreNumber() {
+        Depot first = depot("DKB 111", null);
+        Depot second = depot("DKB 111 alt", null);
+
+        persistSinglePosition("111", first, second);
+
+        verify(depotRepository, never()).save(any(Depot.class));
+        assertThat(first.getDepotNumber()).isNull();
+    }
+
+    private Depot depot(String name, String depotNumber) {
+        Depot d = new Depot();
+        d.setName(name);
+        d.setDepotNumber(depotNumber);
+        return d;
+    }
+
+    private void persistSinglePosition(String depotNumber, Depot... existing) {
+        FintsConfig config = configWithoutBank();
+        Bank bank = new Bank();
+        bank.setId(5L);
+        bank.setName("DKB");
+        config.setBank(bank);
+        when(depotRepository.findByBankIdOrderByNameAsc(5L)).thenReturn(List.of(existing));
+        lenient().when(depotRepository.save(any(Depot.class))).thenAnswer(inv -> inv.getArgument(0));
+        Asset asset = new Asset();
+        asset.setIsin("DE0000000001");
+        asset.setName("Fund A");
+        when(assetRepository.findFirstByIsinAndArchivedFalse("DE0000000001")).thenReturn(Optional.of(asset));
+        when(quantityRepository.findFirstByAssetAndDepotOrderByDateDesc(any(), any())).thenReturn(Optional.empty());
+        when(quantityRepository.findByAssetAndDepotAndDate(any(), any(), any())).thenReturn(Optional.empty());
+
+        fintsService.persistData(config, new RawFintsResult(Collections.emptyList(),
+            List.of(new RawPosition(depotNumber, "DE0000000001", "Fund A", new BigDecimal("3")))));
     }
 }

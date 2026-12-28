@@ -25,7 +25,10 @@
           <label class="form-label" for="file" th:text="#{csv.import.file}">CSV-Datei</label>
           <input type="file" id="file" name="file" class="form-control" accept=".csv" required/>
         </div>
-        <button type="submit" class="btn btn-primary" th:text="#{csv.import.run}">Importieren</button>
+        <button type="submit" class="btn btn-primary">
+          <span class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true"></span>
+          <span th:text="#{csv.import.run}">Importieren</span>
+        </button>
       </form>
     </div>
   </div>
