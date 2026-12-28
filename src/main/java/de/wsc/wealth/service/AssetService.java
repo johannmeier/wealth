@@ -20,17 +20,20 @@ public class AssetService {
     private final DepotRepository depotRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final de.wsc.wealth.repository.CoinRepository coinRepository;
+    private final de.wsc.wealth.repository.AssetCriteriaValueRepository criteriaValueRepository;
 
     public AssetService(AssetRepository assetRepository,
                         AssetQuantityRepository quantityRepository,
                         DepotRepository depotRepository,
                         PriceHistoryRepository priceHistoryRepository,
-                        de.wsc.wealth.repository.CoinRepository coinRepository) {
+                        de.wsc.wealth.repository.CoinRepository coinRepository,
+                        de.wsc.wealth.repository.AssetCriteriaValueRepository criteriaValueRepository) {
         this.assetRepository = assetRepository;
         this.quantityRepository = quantityRepository;
         this.depotRepository = depotRepository;
         this.priceHistoryRepository = priceHistoryRepository;
         this.coinRepository = coinRepository;
+        this.criteriaValueRepository = criteriaValueRepository;
     }
 
     @Transactional(readOnly = true)
@@ -99,6 +102,7 @@ public class AssetService {
                 throw new IllegalStateException("Asset hat noch verknüpfte Bestände oder Münzen und kann nicht gelöscht werden.");
             }
             priceHistoryRepository.deleteByAsset(asset);
+            criteriaValueRepository.deleteByAsset(asset);
             assetRepository.delete(asset);
         });
     }
