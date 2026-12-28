@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.14] – 2026-12-28
+
+### Added
+- Read-only FinTS integration for Norisbank, DKB and Consorsbank (account balances and depot positions); credentials are never stored, FinTS connections can be linked to an existing bank and deleted, and the user ID is remembered per connection
+- Ownership share (%) on accounts, depots and FinTS connections for jointly owned accounts; applied on every import path and manual entry
+- Consorsbank CSV depot import, matching positions by WKN and resolving unknown WKNs to an ISIN via onvista; depots get an optional depot number, and a new import entry picks the depot by the number in the file (creating depot and bank if needed)
+- Optional WKN on assets, shown in the asset list and on the depot positions page
+- Sortable columns on the asset list and depot positions (choice remembered per depot)
+- Add and delete prices on the price history page
+- New Import menu in the navbar collecting BullionVault, Trade Republic, Interactive Brokers, FinTS and CSV imports
+- Last used asset, depot and position are highlighted when returning to a list or the start page; a security opened from the positions page returns there
+- Bank name shown behind the depot name in the wealth and securities views
+- Spinner while all prices are refreshed
+
+### Changed
+- Row buttons in tables now use the actions dropdown; all confirmations use a Bootstrap modal instead of the native `confirm()` dialog
+- Paywall disabled: all features are available without a license key and the License menu entry is hidden (checks remain behind a flag)
+- README brought up to date
+
+### Fixed
+- Trade Republic login failing with `MISSING_REQUIRED_HEADER`
+- FinTS sync for DKB and Norisbank (BIC lookup, per-message job handling, no PIN resend after rejection, duplicate depot avoidance)
+- Deleting an account with balances or criteria values, a depot with position history, or a security with criteria values no longer fails
+- Criteria pre-fill after an asset search
+- Monthly price entry is now backfilled for months that only had daily prices
+- Silent tray-icon failures are now logged
+
 ## [1.0.13] – 2026-07-19
 
 ### Added
