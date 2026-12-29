@@ -85,7 +85,7 @@ public class StatisticsService {
             BigDecimal priceEur = exchangeRateService.toEur(effectivePrices.get(asset.getId()), asset.getCurrency());
             BigDecimal totalQuantity = BigDecimal.ZERO;
             BigDecimal totalValue = BigDecimal.ZERO;
-            List<String> assetDepots = new ArrayList<>();
+            List<Depot> assetDepots = new ArrayList<>();
 
             Map<Long, AssetQuantity> byDepot = latestQtyByAssetDepot.getOrDefault(asset.getId(), Map.of());
             for (AssetQuantity latest : byDepot.values()) {
@@ -95,7 +95,7 @@ public class StatisticsService {
                 if (qty.compareTo(BigDecimal.ZERO) <= 0) continue;
                 totalQuantity = totalQuantity.add(qty);
                 totalValue = totalValue.add(computeValue(qty, priceEur));
-                assetDepots.add(latest.getDepot().getName());
+                assetDepots.add(latest.getDepot());
             }
 
             if (totalQuantity.compareTo(BigDecimal.ZERO) > 0) {
@@ -107,8 +107,7 @@ public class StatisticsService {
                 p.setPrice(priceEur);
                 p.setCurrency("EUR");
                 p.setValue(totalValue);
-                Collections.sort(assetDepots);
-                p.setDepotName(String.join(", ", assetDepots));
+                addDepots(p, assetDepots);
                 positions.add(p);
             }
         }
@@ -131,7 +130,7 @@ public class StatisticsService {
 
         if (licenseService.isFeatureEnabled(LicenseFeature.COINS)) {
             Map<Long, BigDecimal> coinValueByAssetId = new HashMap<>();
-            Map<Long, Set<String>> coinDepotsByAssetId = new HashMap<>();
+            Map<Long, Set<Depot>> coinDepotsByAssetId = new HashMap<>();
             Map<Long, Asset> coinAssetObjects = new HashMap<>();
             for (Coin coin : coinRepository.findAllByOrderByMetalAscNameAscMintYearAsc()) {
                 Asset resolvedAsset = coinService.resolveAssetForPricing(coin);
@@ -141,8 +140,9 @@ public class StatisticsService {
                 Long aid = resolvedAsset.getId();
                 coinValueByAssetId.merge(aid, val, BigDecimal::add);
                 coinAssetObjects.put(aid, resolvedAsset);
-                String depotName = coin.getDepot() != null ? coin.getDepot().getName() : null;
-                if (depotName != null) coinDepotsByAssetId.computeIfAbsent(aid, k -> new LinkedHashSet<>()).add(depotName);
+                if (coin.getDepot() != null) {
+                    coinDepotsByAssetId.computeIfAbsent(aid, k -> new LinkedHashSet<>()).add(coin.getDepot());
+                }
             }
             // Coin-Werte zu den verknüpften Wertpapier-Positionen addieren und Depot ergänzen
             Set<Long> mergedAssetIds = new HashSet<>();
@@ -152,16 +152,8 @@ public class StatisticsService {
                 if (extra == null) continue;
                 mergedAssetIds.add(p.getId());
                 p.setValue(p.getValue() != null ? p.getValue().add(extra) : extra);
-                Set<String> coinDepots = coinDepotsByAssetId.get(p.getId());
-                if (coinDepots != null) {
-                    List<String> allDepots = new ArrayList<>();
-                    if (p.getDepotName() != null && !p.getDepotName().isBlank()) {
-                        Collections.addAll(allDepots, p.getDepotName().split(", "));
-                    }
-                    allDepots.addAll(coinDepots);
-                    Collections.sort(allDepots);
-                    p.setDepotName(String.join(", ", allDepots));
-                }
+                Set<Depot> coinDepots = coinDepotsByAssetId.get(p.getId());
+                if (coinDepots != null) addDepots(p, coinDepots);
             }
             // Coins, deren verknüpftes Wertpapier keine eigene Depotposition hat, als eigene Position einfügen
             for (Map.Entry<Long, BigDecimal> entry : coinValueByAssetId.entrySet()) {
@@ -174,12 +166,8 @@ public class StatisticsService {
                 p.setType("COIN");
                 p.setValue(entry.getValue());
                 p.setCurrency("EUR");
-                Set<String> coinDepots = coinDepotsByAssetId.get(assetId);
-                if (coinDepots != null) {
-                    List<String> sortedDepots = new ArrayList<>(coinDepots);
-                    Collections.sort(sortedDepots);
-                    p.setDepotName(String.join(", ", sortedDepots));
-                }
+                Set<Depot> coinDepots = coinDepotsByAssetId.get(assetId);
+                if (coinDepots != null) addDepots(p, coinDepots);
                 positions.add(p);
             }
         }
@@ -405,6 +393,17 @@ public class StatisticsService {
         .sorted(Comparator.comparing(StatisticsGroup::getPercentage,
             Comparator.nullsLast(Comparator.reverseOrder())))
         .collect(Collectors.toList());
+    }
+
+    private void addDepots(WealthPosition p, Collection<Depot> additional) {
+        Map<Long, String> byId = new HashMap<>(p.getDepots());
+        additional.forEach(d -> byId.put(d.getId(), d.getName()));
+        Map<Long, String> sorted = new LinkedHashMap<>();
+        byId.entrySet().stream()
+            .sorted(Map.Entry.comparingByValue())
+            .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+        p.setDepots(sorted);
+        p.setDepotName(String.join(", ", sorted.values()));
     }
 
     private BigDecimal totalValue(List<WealthPosition> positions) {

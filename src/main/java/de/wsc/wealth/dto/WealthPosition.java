@@ -1,6 +1,8 @@
 package de.wsc.wealth.dto;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class WealthPosition {
     private Long id;
@@ -12,6 +14,7 @@ public class WealthPosition {
     private BigDecimal percentage;
     private String currency;
     private String depotName;
+    private Map<Long, String> depots = new LinkedHashMap<>(); // depot id -> name, sorted by name
 
     public WealthPosition() {}
 
@@ -33,4 +36,6 @@ public class WealthPosition {
     public void setCurrency(String currency) { this.currency = currency; }
     public String getDepotName() { return depotName; }
     public void setDepotName(String depotName) { this.depotName = depotName; }
+    public Map<Long, String> getDepots() { return depots; }
+    public void setDepots(Map<Long, String> depots) { this.depots = depots; }
 }
