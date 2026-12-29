@@ -52,7 +52,7 @@
     </div>
     <div class="col-lg-8">
       <div class="table-responsive">
-        <table class="table table-striped align-middle" th:attr="data-sort-store='positions-' + ${depot.id}">
+        <table class="table table-striped align-middle" th:attr="data-sort-store='positions-' + ${depot.id}" data-sort-default="isin">
           <caption>
             <span th:text="#{page.depots.positions.title}">Positionen</span>
             <div th:if="${!#lists.isEmpty(quantities) or !#maps.isEmpty(coinOzByMetal)}" class="alert alert-info d-flex justify-content-between align-items-center mb-2 fs-6 fw-normal">
@@ -64,8 +64,8 @@
             <tr>
               <th scope="col"><button type="button" class="sort-btn" data-sort="date" th:title="#{table.sort-hint}"><span th:text="#{col.date}"></span></button></th>
               <th scope="col">
-                <button type="button" class="sort-btn" data-sort="name" th:title="#{table.sort-hint}"><span th:text="#{col.designation}"></span></button> / 
-                <button type="button" class="sort-btn" data-sort="isin" th:title="#{table.sort-hint}"><span th:text="#{col.isin}"></span></button> / 
+                <button type="button" class="sort-btn" data-sort="name" th:title="#{table.sort-hint}"><span th:text="#{col.name}"></span></button> / 
+                <button type="button" class="sort-btn" data-sort="isin" th:title="#{table.sort-hint}"><span th:text="#{col.isin}"></span></button> &middot; 
                 <button type="button" class="sort-btn" data-sort="wkn" th:title="#{table.sort-hint}"><span th:text="#{col.wkn}"></span></button>
               </th>
               <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="quantity" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.amount-qty}"></span></button></th>

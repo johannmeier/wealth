@@ -50,20 +50,27 @@ public class StatisticsController {
     }
 
     @GetMapping("/by-value")
-    public String byValue(@RequestParam Long definitionId, @RequestParam String value,
-                          @RequestParam(defaultValue = "/") String returnUrl, Model model) {
+    public String byValue(@RequestParam Long definitionId,
+                          @RequestParam(required = false) String value,
+                          @RequestParam(required = false) String returnUrl, Model model) {
         // license-filtered, so an unlicensed criterion yields an empty page
         CriteriaDefinition definition = criteriaService.findAll().stream()
             .filter(d -> d.getId().equals(definitionId)).findFirst().orElse(null);
+        List<String> values = definition != null
+            ? statisticsService.getHoldingValues(definitionId)
+            : Collections.emptyList();
+        // opened from the menu without a value: start with the first one
+        String selected = value != null ? value : values.stream().findFirst().orElse("");
         List<Holding> holdings = definition != null
-            ? statisticsService.getHoldings(definitionId, value)
+            ? statisticsService.getHoldings(definitionId, selected)
             : Collections.emptyList();
 
         model.addAttribute("definition", definition);
-        model.addAttribute("value", value);
+        model.addAttribute("value", selected);
+        model.addAttribute("values", values);
         model.addAttribute("holdings", holdings);
         model.addAttribute("total", holdings.stream().map(Holding::value).reduce(BigDecimal.ZERO, BigDecimal::add));
-        model.addAttribute("returnUrl", returnUrl);
+        model.addAttribute("returnUrl", returnUrl == null || returnUrl.isBlank() ? null : returnUrl);
         return "statistics/by-value";
     }
 

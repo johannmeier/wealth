@@ -149,6 +149,11 @@
               <a class="dropdown-item" th:href="@{/statistics/by-criteria(definitionId=${d.id})}" th:text="${d.name}"
                  th:classappend="${uri == '/statistics/by-criteria' and selectedDefinitionId != null and selectedDefinitionId == d.id} ? ' active' : ''">Kriterium</a>
             </li>
+            <li th:each="d : ${navCriteriaDefinitions}" th:if="${d.valueType.name() == 'FREE_TEXT'}">
+              <a class="dropdown-item" th:href="@{/statistics/by-value(definitionId=${d.id})}"
+                 th:text="#{nav.statistics.overview(${d.name})}"
+                 th:classappend="${uri == '/statistics/by-value' and definition != null and definition.id == d.id} ? ' active' : ''">Übersicht</a>
+            </li>
             <li><hr class="dropdown-divider"/></li>
             <li><a class="dropdown-item" th:href="@{/statistics/history}" th:text="#{nav.statistics.history}"
                    th:classappend="${uri == '/statistics/history'} ? ' active' : ''">Verlauf</a></li>
