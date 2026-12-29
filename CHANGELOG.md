@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.15] – 2026-12-29
+
+### Added
+- Read-only eToro sync via the public API (cash and owned securities); the Private Key is never stored
+- DKB CSV import that picks the depot by the number in the file, creating depot and bank if needed
+- Tax exemption order per bank, with the total across all banks shown while editing
+- Index overview: clicking the badge of a free-text criterion such as "Index" lists all holdings with that value per depot
+- Depot and account links in the statistics
+- The chosen entry is highlighted on the depot positions page after following a depot link, and in the statistics and the securities list when returning to them
+
+### Changed
+- Bank name shown behind the depot name in all places where the depot name does not reveal it
+- Totals of the coin list and depot positions are shown above the table
+- Import menu grouped into API and CSV imports; the import button was removed from the depot list
+
+### Fixed
+- Balances, depot positions and quantity history pages failing when an ownership share was set
+- FinTS depot matching by depot number
+- Security lookup: quote currency read from the price data, Xetra preferred over sterling listings, pence converted to pounds, securities found that Yahoo Finance cannot search by ISIN
+- Missing exchange rates are fetched on demand
+- Actions menu of the securities list no longer clipped
+- Light background of expanded coin rows in dark mode
+
 ## [1.0.14] – 2026-12-28
 
 ### Added

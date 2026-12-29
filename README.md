@@ -33,14 +33,16 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Each criterion has a color assigned automatically (customizable), shown consistently on badges across the asset list, dashboard and criteria pages
 - Custom criteria can be assigned to both securities and accounts
 - All assigned criteria for a security or account are shown together in a single "Properties" badge column
+- Badges of free-text criteria (e.g. "Index") on the start page and securities list open an overview of all holdings with that value: security, depot, quantity, value and total
 
 ### Banks
 - Manage banks as a central entity that groups accounts and depots
 - View combined total (accounts + depots) per bank
 - Expand each bank row to see its accounts and depots with individual values
 - Assign or remove accounts and depots from the bank detail page
+- Record the tax exemption order (Freistellungsauftrag, in EUR) granted to each bank; the edit form shows the total across all banks
 - Deleting a bank is blocked while accounts or depots are still assigned to it
-- Banks connected to BullionVault, Trade Republic or FinTS show a ↻ sync icon in the bank list for quick navigation to their sync page
+- Banks connected to BullionVault, Trade Republic, FinTS or eToro show a ↻ sync icon in the bank list for quick navigation to their sync page
 
 ### Accounts
 - Track bank accounts with individual currencies
@@ -60,7 +62,6 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - ISIN and WKN are shown next to the security name; positions are sorted by ISIN by default
 - Sort positions by clicking the column headers; the choice is remembered per depot
 - For jointly owned depots, set an ownership share (see [Ownership Share](#ownership-share))
-- DKB and FondsDepotBank depots show a ⬇ import icon in the depot list for quick navigation to CSV import
 - Sorted alphabetically (case-insensitive) by bank, then depot name
 - "Last changed" column shows the date of the most recent quantity entry, highlighted in green when it's today
 
@@ -69,7 +70,9 @@ Accounts, depots and FinTS connections have an optional "Ownership share %" fiel
 
 ### Navigation
 - Row actions are collected in a ☰ actions menu in each table
-- After working on an entry and returning to the securities list, depot list, depot positions or start page, that row is highlighted and scrolled into view
+- Following a depot link from the start page, the securities list, the statistics or an index overview highlights the chosen entry on the depot positions page
+- Where a depot name does not reveal its bank, the bank is shown in parentheses
+- After working on an entry and returning to the securities list, depot list, depot positions, start page, statistics or index overview, that row is highlighted and scrolled into view
 
 ### Update Mode
 An "Update" / "View" mode switch in the navbar helps track your daily update routine:
@@ -88,7 +91,7 @@ An "Update" / "View" mode switch in the navbar helps track your daily update rou
 - Assign coins to depots
 
 ### Statistics
-The statistics menu lists one entry per classification criterion (system and custom), each grouping positions by that criterion's values and showing total wealth, individual position percentages, and a pie chart. Positions without a value for the selected criterion — e.g. accounts under a security-only system criterion — fall into a shared "No Value" group.
+The statistics menu lists one entry per classification criterion (system and custom), each grouping positions by that criterion's values and showing total wealth, individual position percentages, and a pie chart. Expanded groups link to the depots and accounts holding each position. Positions without a value for the selected criterion — e.g. accounts under a security-only system criterion — fall into a shared "No Value" group.
 
 ### Wealth History
 Monthly chart and table showing how total wealth developed over time, broken down into securities, accounts and coins. Values are calculated using recorded historical prices and quantities for each month-end date.
