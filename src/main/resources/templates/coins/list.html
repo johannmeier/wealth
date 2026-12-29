@@ -41,6 +41,10 @@
             <a th:href="@{/coins/new}" class="btn btn-primary btn-sm" th:text="#{common.new}">+ Neu</a>
           </div>
         </div>
+        <div th:if="${!#maps.isEmpty(groupedCoins)}" class="alert alert-info d-flex justify-content-between align-items-center mb-0 mt-2 fs-6 fw-normal">
+          <span th:text="#{common.total}">Gesamt</span>
+          <strong th:text="${#numbers.formatDecimal(total.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></strong>
+        </div>
       </caption>
       <thead class="table-dark">
         <tr>
@@ -160,13 +164,6 @@
           <td colspan="10" class="text-center text-muted" th:text="#{page.coins.empty}">Keine Münzen vorhanden.</td>
         </tr>
       </tbody>
-      <tfoot th:if="${!#maps.isEmpty(groupedCoins)}">
-        <tr class="table-secondary fw-bold">
-          <td colspan="8" th:text="#{common.total}">Gesamt</td>
-          <td class="text-end" style="white-space:nowrap" th:text="${#numbers.formatDecimal(total.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
-          <td></td>
-        </tr>
-      </tfoot>
     </table>
   </div>
   </div>
