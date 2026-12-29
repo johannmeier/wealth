@@ -21,7 +21,12 @@
     <caption>
       <div class="d-flex justify-content-between align-items-center">
         <span th:text="#{page.banks.title}">Banken</span>
-        <a th:href="@{/banks/new}" class="btn btn-primary btn-sm" th:text="#{common.new}">+ Neu</a>
+        <div class="d-flex gap-2">
+          <button id="toggleAll" type="button" class="btn btn-outline-secondary btn-sm" th:if="${!#lists.isEmpty(banks)}"
+                  th:attr="data-label-expand=#{common.expand-all},data-label-collapse=#{common.collapse-all}"
+                  th:text="#{common.expand-all}">Alle aufklappen</button>
+          <a th:href="@{/banks/new}" class="btn btn-primary btn-sm" th:text="#{common.new}">+ Neu</a>
+        </div>
       </div>
       <div th:if="${!#lists.isEmpty(banks)}" class="alert alert-info d-flex justify-content-between align-items-center mb-0 mt-2 fs-6 fw-normal">
         <span th:text="#{common.total}">Gesamt</span>
@@ -30,7 +35,6 @@
     </caption>
     <thead class="table-dark">
       <tr>
-        <th scope="col" style="width:2rem"></th>
         <th scope="col"><button type="button" class="sort-btn" data-sort="name" th:title="#{table.sort-hint}"><span th:text="#{col.name}"></span></button></th>
         <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="value" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.value}"></span></button></th>
         <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="exemption" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.exemption-order}"></span></button></th>
@@ -42,11 +46,6 @@
         <!-- Bank-Zeile -->
         <tr class="sort-row"
             th:attr="data-name=${b.name},data-value=${bankTotals.get(b.id)},data-exemption=${b.exemptionOrder}">
-          <td>
-            <button class="btn btn-sm btn-outline-secondary py-0 px-1" type="button"
-                    data-bs-toggle="collapse" th:attr="data-bs-target='#bank-' + ${b.id}"
-                    aria-expanded="false">&#x25BC;</button>
-          </td>
           <td th:text="${b.name}"></td>
           <td class="text-end" style="white-space:nowrap"
               th:text="${#numbers.formatDecimal(bankTotals.get(b.id).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
@@ -69,16 +68,17 @@
                 </li>
               </ul>
             </div>
-            <a th:if="${syncUrls.containsKey(b.id)}"
-               th:href="${syncUrls.get(b.id)}"
-               class="btn btn-sm btn-outline-secondary"
-               th:attr="title=#{common.refresh},aria-label=#{common.refresh}">&#x21BB;</a>
+            <button class="btn btn-sm btn-outline-secondary text-nowrap" type="button"
+                    data-bs-toggle="collapse" aria-expanded="false"
+                    th:with="count=${#lists.size(bankAccounts.get(b.id)) + #lists.size(bankDepots.get(b.id))}"
+                    th:attr="data-bs-target='#bank-' + ${b.id},data-count=${count}"
+                    th:text="${count} + ' ▶'">▶</button>
             </div>
           </td>
         </tr>
         <!-- Aufklapp-Zeile -->
         <tr class="collapse sort-child" th:id="'bank-' + ${b.id}">
-          <td colspan="5" class="p-0 border-0">
+          <td colspan="4" class="p-0 border-0">
             <div class="px-4 py-3 bg-body-secondary">
               <div class="row g-3">
                 <!-- Konten -->
@@ -136,7 +136,7 @@
         </tr>
       </th:block>
       <tr th:if="${#lists.isEmpty(banks)}">
-        <td colspan="5" class="text-center text-muted" th:text="#{page.banks.empty}">Keine Banken vorhanden.</td>
+        <td colspan="4" class="text-center text-muted" th:text="#{page.banks.empty}">Keine Banken vorhanden.</td>
       </tr>
     </tbody>
   </table>
@@ -167,9 +167,22 @@ document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(function(btn) {
   if (!btn.dataset.bsTarget) return;
   var target = document.querySelector(btn.dataset.bsTarget);
   if (!target) return;
-  target.addEventListener('show.bs.collapse', function() { btn.innerHTML = '&#x25B2;'; });
-  target.addEventListener('hide.bs.collapse', function() { btn.innerHTML = '&#x25BC;'; });
+  target.addEventListener('show.bs.collapse', function() { btn.textContent = btn.dataset.count + ' ▼'; });
+  target.addEventListener('hide.bs.collapse', function() { btn.textContent = btn.dataset.count + ' ▶'; });
 });
+
+var toggleAllBtn = document.getElementById('toggleAll');
+if (toggleAllBtn) {
+  toggleAllBtn.addEventListener('click', function () {
+    var panels = Array.from(document.querySelectorAll('tr.sort-child'));
+    var expand = panels.some(function (p) { return !p.classList.contains('show'); });
+    panels.forEach(function (p) {
+      var collapse = bootstrap.Collapse.getOrCreateInstance(p, {toggle: false});
+      if (expand) collapse.show(); else collapse.hide();
+    });
+    toggleAllBtn.textContent = expand ? toggleAllBtn.dataset.labelCollapse : toggleAllBtn.dataset.labelExpand;
+  });
+}
 
 var expandId = new URLSearchParams(window.location.search).get('expand');
 if (expandId) {
