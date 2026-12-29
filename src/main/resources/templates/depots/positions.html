@@ -116,7 +116,8 @@
                 </div>
               </td>
             </tr>
-            <tr th:each="entry : ${coinOzByMetal}">
+            <tr th:each="entry : ${coinOzByMetal}"
+                th:attr="data-id=|coin-${entry.key}|,data-rows=${coinAssetIdsByMetal.get(entry.key)}">
               <td class="text-muted">-</td>
               <td>
                 <a th:href="@{/coins}">

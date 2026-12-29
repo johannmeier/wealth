@@ -57,7 +57,8 @@
                th:href="@{/accounts/{id}/balances(id=${p.id},returnUrl=${backUrl})}" data-remember
                th:text="#{page.accounts.balances.title}">Salden</a>
             <span th:each="d, s : ${p.depots}">
-              <a th:href="@{/depots/{id}/positions(id=${d.key},returnUrl=${backUrl})}" data-remember th:text="${d.value}"></a><span th:unless="${s.last}">, </span>
+              <a th:href="@{/depots/{id}/positions(id=${d.key},returnUrl=${backUrl})}" data-remember
+                 th:attr="data-highlight-list=|positions-${d.key}|,data-highlight-id=${p.id}" th:text="${d.value}"></a><span th:unless="${s.last}">, </span>
             </span>
             <span th:if="${p.type != 'ACCOUNT' and p.depots.isEmpty()}">-</span>
           </td>

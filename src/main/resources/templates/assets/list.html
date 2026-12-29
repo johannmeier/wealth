@@ -65,7 +65,8 @@
           <td class="small">
             <span th:if="${depotsByAsset.get(s.id) == null}" class="text-muted">-</span>
             <span th:each="entry, i : ${depotsByAsset.get(s.id)}">
-              <a th:href="@{/depots/{id}/positions(id=${entry.key},returnUrl='/assets')}" data-remember th:text="${entry.value}"></a><small th:if="${depotBankHints.get(entry.key) != null}" class="text-muted ms-1" th:text="|(${depotBankHints.get(entry.key)})|"></small><span th:unless="${i.last}">, </span>
+              <a th:href="@{/depots/{id}/positions(id=${entry.key},returnUrl='/assets')}" data-remember
+                 th:attr="data-highlight-list=|positions-${entry.key}|,data-highlight-id=${s.id}" th:text="${entry.value}"></a><small th:if="${depotBankHints.get(entry.key) != null}" class="text-muted ms-1" th:text="|(${depotBankHints.get(entry.key)})|"></small><span th:unless="${i.last}">, </span>
             </span>
           </td>
           <td class="text-end">
