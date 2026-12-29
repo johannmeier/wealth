@@ -43,7 +43,6 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Assign or remove accounts and depots from the bank detail page
 - Record the tax exemption order (Freistellungsauftrag, in EUR) granted to each bank; the edit form shows the total across all banks
 - Deleting a bank is blocked while accounts or depots are still assigned to it
-- Banks connected to BullionVault, Trade Republic, FinTS or eToro show a ↻ sync icon in the bank list for quick navigation to their sync page
 
 ### Accounts
 - Track bank accounts with individual currencies

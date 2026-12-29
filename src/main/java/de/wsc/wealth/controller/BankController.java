@@ -3,10 +3,6 @@ package de.wsc.wealth.controller;
 import de.wsc.wealth.domain.Account;
 import de.wsc.wealth.domain.Bank;
 import de.wsc.wealth.domain.Depot;
-import de.wsc.wealth.repository.BullionVaultConfigRepository;
-import de.wsc.wealth.repository.EtoroConfigRepository;
-import de.wsc.wealth.repository.FintsConfigRepository;
-import de.wsc.wealth.repository.TradeRepublicConfigRepository;
 import de.wsc.wealth.service.AccountService;
 import de.wsc.wealth.service.BankService;
 import de.wsc.wealth.service.DepotService;
@@ -19,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,25 +26,13 @@ public class BankController {
     private final AccountService accountService;
     private final DepotService depotService;
     private final ExchangeRateService exchangeRateService;
-    private final BullionVaultConfigRepository bvConfigRepo;
-    private final TradeRepublicConfigRepository trConfigRepo;
-    private final FintsConfigRepository fintsConfigRepo;
-    private final EtoroConfigRepository etoroConfigRepo;
 
     public BankController(BankService bankService, AccountService accountService,
-                          DepotService depotService, ExchangeRateService exchangeRateService,
-                          BullionVaultConfigRepository bvConfigRepo,
-                          TradeRepublicConfigRepository trConfigRepo,
-                          FintsConfigRepository fintsConfigRepo,
-                          EtoroConfigRepository etoroConfigRepo) {
+                          DepotService depotService, ExchangeRateService exchangeRateService) {
         this.bankService = bankService;
         this.accountService = accountService;
         this.depotService = depotService;
         this.exchangeRateService = exchangeRateService;
-        this.bvConfigRepo = bvConfigRepo;
-        this.trConfigRepo = trConfigRepo;
-        this.fintsConfigRepo = fintsConfigRepo;
-        this.etoroConfigRepo = etoroConfigRepo;
     }
 
     @GetMapping
@@ -88,13 +71,6 @@ public class BankController {
             grandTotal = grandTotal.add(total);
         }
 
-        Map<Long, String> syncUrls = new HashMap<>();
-        bvConfigRepo.findAll().forEach(c -> { if (c.getBank() != null) syncUrls.put(c.getBank().getId(), "/bullionvault"); });
-        trConfigRepo.findAll().forEach(c -> { if (c.getBank() != null) syncUrls.put(c.getBank().getId(), "/traderepublic"); });
-        fintsConfigRepo.findAll().forEach(c -> { if (c.getBank() != null) syncUrls.put(c.getBank().getId(), "/fints"); });
-
-        etoroConfigRepo.findAll().forEach(c -> { if (c.getBankId() != null) syncUrls.put(c.getBankId(), "/etoro"); });
-
         model.addAttribute("banks", banks);
         model.addAttribute("bankAccounts", bankAccounts);
         model.addAttribute("bankDepots", bankDepots);
@@ -104,7 +80,6 @@ public class BankController {
         model.addAttribute("depotLastChanged", depotLastChanged);
         model.addAttribute("bankTotals", bankTotals);
         model.addAttribute("grandTotal", grandTotal);
-        model.addAttribute("syncUrls", syncUrls);
         return "banks/list";
     }
 
