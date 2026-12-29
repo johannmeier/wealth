@@ -10,6 +10,10 @@
 <div class="container-fluid px-4 mt-4">
   <div class="table-section">
   <h3><span th:if="${definition != null}" th:text="${definition.name} + ': '"></span><span th:text="${value}"></span></h3>
+  <div th:if="${!#lists.isEmpty(holdings)}" class="alert alert-info d-flex justify-content-between align-items-center mb-2 fs-6 fw-normal">
+    <span th:text="#{common.total}">Gesamt</span>
+    <strong th:text="${#numbers.formatDecimal(total.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></strong>
+  </div>
   <div class="table-responsive">
     <table class="table table-striped align-middle" th:with="backUrl=@{/statistics/by-value(definitionId=${definition?.id},value=${value},returnUrl=${returnUrl})}">
       <caption class="visually-hidden" th:text="${value}">Übersicht</caption>
@@ -45,11 +49,6 @@
         </tr>
         <tr th:if="${#lists.isEmpty(holdings)}">
           <td colspan="4" class="text-center text-muted" th:text="#{page.statistics.no-data}">Keine Daten vorhanden.</td>
-        </tr>
-        <tr class="table-dark fw-bold">
-          <td colspan="3" th:text="#{common.total}">Gesamt</td>
-          <td class="text-end" style="white-space:nowrap"
-              th:text="${#numbers.formatDecimal(total.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
         </tr>
       </tbody>
     </table>

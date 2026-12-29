@@ -53,7 +53,13 @@
     <div class="col-lg-8">
       <div class="table-responsive">
         <table class="table table-striped align-middle" th:attr="data-sort-store='positions-' + ${depot.id}">
-          <caption th:text="#{page.depots.positions.title}">Positionen</caption>
+          <caption>
+            <span th:text="#{page.depots.positions.title}">Positionen</span>
+            <div th:if="${!#lists.isEmpty(quantities) or !#maps.isEmpty(coinOzByMetal)}" class="alert alert-info d-flex justify-content-between align-items-center mb-2 fs-6 fw-normal">
+              <span th:text="#{common.total}">Gesamt</span>
+              <strong th:text="${#numbers.formatDecimal(positionTotal.add(coinTotal).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></strong>
+            </div>
+          </caption>
           <thead class="table-dark">
             <tr>
               <th scope="col"><button type="button" class="sort-btn" data-sort="date" th:title="#{table.sort-hint}"><span th:text="#{col.date}"></span></button></th>
@@ -135,12 +141,6 @@
             </tr>
             <tr th:if="${#lists.isEmpty(quantities) and #maps.isEmpty(coinOzByMetal)}">
               <td colspan="5" class="text-center text-muted" th:text="#{page.depots.positions.empty}">Noch keine Positionen eingetragen.</td>
-            </tr>
-            <tr class="table-dark fw-bold">
-              <td colspan="3" th:text="#{common.total}">Gesamt</td>
-              <td class="text-end"
-                  th:text="${#numbers.formatDecimal(positionTotal.add(coinTotal).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')}"></td>
-              <td></td>
             </tr>
           </tbody>
         </table>
