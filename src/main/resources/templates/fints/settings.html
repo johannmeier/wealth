@@ -129,15 +129,15 @@
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li>
-                  <a class="dropdown-item" data-bs-toggle="collapse" th:href="'#start-' + ${c.id}"
-                     th:text="#{fints.start.run}">Abrufen</a>
-                </li>
-                <li>
                   <button type="button" class="dropdown-item"
                           th:attr="data-id=${c.id},data-blz=${c.blz},data-url=${c.fintsUrl},
                                     data-tan=${c.tanVerfahren},data-bank-id=${c.bank != null ? c.bank.id : ''},
                                     data-ownership=${c.ownershipShare},data-hbci-version=${c.hbciVersion}"
                           onclick="startEditConfig(this)" th:text="#{common.edit}">Bearbeiten</button>
+                </li>
+                <li>
+                  <a class="dropdown-item" data-bs-toggle="collapse" th:href="'#start-' + ${c.id}"
+                     th:text="#{fints.start.run}">Abrufen</a>
                 </li>
                 <li>
                   <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"

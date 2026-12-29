@@ -32,7 +32,7 @@
   </div>
 
   <div class="table-responsive">
-    <table class="table table-hover align-middle">
+    <table class="table table-hover align-middle" data-sort-store="coins" data-sort-default="metal" data-sort-stripe="coin-row-odd">
       <caption>
         <div class="d-flex justify-content-between align-items-center">
           <span th:text="#{page.coins.title}">Münzen und Edelmetalle</span>
@@ -48,22 +48,29 @@
       </caption>
       <thead class="table-dark">
         <tr>
-          <th scope="col" th:text="#{col.name}">Name</th>
-          <th scope="col" th:text="#{col.metal}">Metall</th>
-          <th scope="col" class="text-end" th:text="#{col.weight-g}">Gewicht (g)</th>
-          <th scope="col" class="text-end" th:text="#{col.weight-oz}">Gewicht (oz)</th>
-          <th scope="col" th:text="#{col.mint-year}">Prägejahr</th>
-          <th scope="col" class="text-end" th:text="#{col.quantity}">Anzahl</th>
-          <th scope="col" th:text="#{col.price-source}">Preisquelle</th>
-          <th scope="col" th:text="#{col.depot}">Depot</th>
-          <th scope="col" class="text-end" th:text="#{col.value.eur}">Wert (EUR)</th>
+          <th scope="col"><button type="button" class="sort-btn" data-sort="name" th:title="#{table.sort-hint}"><span th:text="#{col.name}"></span></button></th>
+          <th scope="col"><button type="button" class="sort-btn" data-sort="metal" th:title="#{table.sort-hint}"><span th:text="#{col.metal}"></span></button></th>
+          <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="grams" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.weight-g}"></span></button></th>
+          <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="oz" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.weight-oz}"></span></button></th>
+          <th scope="col"><button type="button" class="sort-btn" data-sort="year" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.mint-year}"></span></button></th>
+          <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="quantity" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.quantity}"></span></button></th>
+          <th scope="col"><button type="button" class="sort-btn" data-sort="source" th:title="#{table.sort-hint}"><span th:text="#{col.price-source}"></span></button></th>
+          <th scope="col"><button type="button" class="sort-btn" data-sort="depot" th:title="#{table.sort-hint}"><span th:text="#{col.depot}"></span></button></th>
+          <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="value" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.value.eur}"></span></button></th>
           <th scope="col" th:text="#{common.actions}">Aktionen</th>
         </tr>
       </thead>
       <tbody>
         <th:block th:each="entry, i : ${groupedCoins}" th:with="first=${entry.value.get(0)}, groupSize=${#lists.size(entry.value)}">
           <!-- Aggregierte Zeile -->
-          <tr class="coin-summary fw-semibold"
+          <tr class="coin-summary fw-semibold sort-row"
+              th:attr="data-name=${first.name},
+                       data-metal=${first.metal != null ? #messages.msg('coinMetal.' + first.metal.name()) : ''},
+                       data-grams=${first.weightGrams},data-oz=${first.weightOz},
+                       data-year=${groupSize == 1 ? first.mintYear : ''},data-quantity=${groupedQty.get(entry.key)},
+                       data-source=${first.asset != null ? first.asset.name : 'Spot'},
+                       data-depot=${groupedDepots.get(entry.key) == '-' ? '' : groupedDepots.get(entry.key)},
+                       data-value=${groupedValues.get(entry.key)?.signum() > 0 ? groupedValues.get(entry.key) : ''}"
               th:classappend="(${first.metal?.name() == 'GOLD'} ? 'coin-row-gold' : (${first.metal?.name() == 'SILBER'} ? 'coin-row-silber' : 'coin-row-platin')) + (${i.odd} ? ' coin-row-odd' : '')">
             <td th:text="${first.name}"></td>
             <td>
@@ -118,7 +125,7 @@
           <!-- Detail-Zeilen (nur bei mehreren Einträgen) -->
           <tr th:each="c : ${entry.value}"
               th:if="${groupSize > 1}"
-              class="coin-detail d-none stat-row-alt"
+              class="coin-detail d-none stat-row-alt sort-child"
               th:attr="data-group=${entry.key}">
             <td class="ps-4 text-muted small" th:text="${c.name}"></td>
             <td>
@@ -187,6 +194,7 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/table-sort.js}"></script>
 <script th:inline="javascript">
 (function () {
   var labelExpandAll  = /*[[#{common.expand-all}]]*/ 'Alle aufklappen';

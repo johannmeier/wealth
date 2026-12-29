@@ -187,6 +187,18 @@ public class StatisticsService {
         return positions;
     }
 
+    /** The values of the criterion that at least one current position carries, sorted. */
+    public List<String> getHoldingValues(Long definitionId) {
+        Map<Long, String> valueByAssetId = assetCriteriaService.getValuesByAssetId(definitionId);
+        Map<Long, String> valueByAccountId = assetCriteriaService.getValuesByAccountId(definitionId);
+        return getAllPositions().stream()
+            .map(p -> "ACCOUNT".equals(p.getType()) ? valueByAccountId.get(p.getId()) : valueByAssetId.get(p.getId()))
+            .filter(Objects::nonNull)
+            .distinct()
+            .sorted(String.CASE_INSENSITIVE_ORDER)
+            .toList();
+    }
+
     /**
      * The securities and accounts carrying the given criterion value, one line per depot.
      * Coins count towards the security they are priced by, as in {@link #getAllPositions()}.

@@ -10,24 +10,35 @@
 <div class="container-fluid px-4 mt-4">
   <div class="table-section">
   <h3><span th:if="${definition != null}" th:text="${definition.name} + ': '"></span><span th:text="${value}"></span></h3>
+  <form th:if="${definition != null and !#lists.isEmpty(values)}" th:action="@{/statistics/by-value}" method="get" class="mb-2">
+    <input type="hidden" name="definitionId" th:value="${definition.id}"/>
+    <input type="hidden" name="returnUrl" th:if="${returnUrl != null}" th:value="${returnUrl}"/>
+    <select name="value" class="form-select w-auto" th:attr="aria-label=${definition.name}" onchange="this.form.submit()">
+      <option th:each="v : ${values}" th:value="${v}" th:text="${v}" th:selected="${v == value}"></option>
+    </select>
+  </form>
   <div th:if="${!#lists.isEmpty(holdings)}" class="alert alert-info d-flex justify-content-between align-items-center mb-2 fs-6 fw-normal">
     <span th:text="#{common.total}">Gesamt</span>
     <strong th:text="${#numbers.formatDecimal(total.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></strong>
   </div>
   <div class="table-responsive">
-    <table class="table table-striped align-middle" th:with="backUrl=@{/statistics/by-value(definitionId=${definition?.id},value=${value},returnUrl=${returnUrl})}">
+    <table class="table table-striped align-middle" data-sort-store="by-value" data-sort-default="name" th:with="backUrl=@{/statistics/by-value(definitionId=${definition?.id},value=${value},returnUrl=${returnUrl})}">
       <caption class="visually-hidden" th:text="${value}">Übersicht</caption>
       <thead class="table-dark">
         <tr>
-          <th scope="col" th:text="#{col.designation}">Bezeichnung</th>
-          <th scope="col" th:text="#{col.depot-account}">Depot/Konto</th>
-          <th scope="col" class="text-end" th:text="#{col.amount-qty}">Anzahl</th>
-          <th scope="col" class="text-end" th:text="#{col.value}">Wert</th>
+          <th scope="col">
+            <button type="button" class="sort-btn" data-sort="name" th:title="#{table.sort-hint}"><span th:text="#{col.name}"></span></button> /
+            <button type="button" class="sort-btn" data-sort="isin" th:title="#{table.sort-hint}"><span th:text="#{col.isin}"></span></button> &middot;
+            <button type="button" class="sort-btn" data-sort="wkn" th:title="#{table.sort-hint}"><span th:text="#{col.wkn}"></span></button>
+          </th>
+          <th scope="col"><button type="button" class="sort-btn" data-sort="depot" th:title="#{table.sort-hint}"><span th:text="#{col.depot-account}"></span></button></th>
+          <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="quantity" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.amount-qty}"></span></button></th>
+          <th scope="col" class="text-end"><button type="button" class="sort-btn" data-sort="value" data-sort-type="number" th:title="#{table.sort-hint}"><span th:text="#{col.value}"></span></button></th>
         </tr>
       </thead>
       <tbody>
-        <tr th:each="h : ${holdings}"
-            th:attr="data-id=${h.accountId != null ? 'account-' + h.accountId : h.assetId + '-' + h.depotId + '-' + h.ounces}">
+        <tr th:each="h : ${holdings}" class="sort-row"
+            th:attr="data-name=${h.name},data-isin=${h.isin},data-wkn=${h.wkn},data-depot=${h.depotName},data-quantity=${h.quantity},data-value=${h.value},data-id=${h.accountId != null ? 'account-' + h.accountId : h.assetId + '-' + h.depotId + '-' + h.ounces}">
           <td>
             <span th:text="${h.name}"></span>
             <br th:if="${!#strings.isEmpty(h.isin) or h.wkn != null}"/>
@@ -53,10 +64,11 @@
       </tbody>
     </table>
   </div>
-  <a th:href="${returnUrl}" class="btn btn-outline-secondary" th:text="#{common.back}">Zurück</a>
+  <a th:if="${returnUrl != null}" th:href="${returnUrl}" class="btn btn-outline-secondary" th:text="#{common.back}">Zurück</a>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/table-sort.js}"></script>
 <script th:src="@{/js/row-highlight.js}"></script>
 <script th:inline="javascript">
   wealthRowHighlight('by-value-' + /*[[${value}]]*/ '');

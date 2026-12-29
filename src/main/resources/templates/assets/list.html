@@ -30,14 +30,14 @@
     </div>
   </div>
   <div class="table-responsive">
-    <table class="table table-striped table-hover align-middle" data-sort-store="assets">
+    <table class="table table-striped table-hover align-middle" data-sort-store="assets" data-sort-default="name">
       <caption class="visually-hidden" th:text="#{page.assets.title}">Wertpapiere</caption>
       <thead class="table-dark">
         <tr>
           <th scope="col"><button type="button" class="sort-btn" data-sort="name" th:title="#{table.sort-hint}"><span th:text="#{col.name}"></span></button></th>
           <th scope="col">
             <button type="button" class="sort-btn" data-sort="isin" th:title="#{table.sort-hint}"><span th:text="#{col.isin}"></span></button> / 
-            <button type="button" class="sort-btn" data-sort="wkn" th:title="#{table.sort-hint}"><span th:text="#{col.wkn}"></span></button> / 
+            <button type="button" class="sort-btn" data-sort="wkn" th:title="#{table.sort-hint}"><span th:text="#{col.wkn}"></span></button> &middot; 
             <button type="button" class="sort-btn" data-sort="symbol" th:title="#{table.sort-hint}"><span th:text="#{col.symbol}"></span></button>
           </th>
           <th scope="col" class="d-none d-xl-table-cell" th:if="${licensedAnyCriteria}" th:text="#{col.properties}">Eigenschaften</th>
