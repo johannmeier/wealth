@@ -24,7 +24,7 @@
               <label class="form-label" for="qty-depot" th:text="#{col.depot}">Depot</label>
               <select id="qty-depot" name="depotId" class="form-select" required>
                 <option value="" th:text="#{form.select}">-- wählen --</option>
-                <option th:each="d : ${depots}" th:value="${d.id}" th:text="${d.name}"></option>
+                <option th:each="d : ${depots}" th:value="${d.id}" th:text="${navDepotBankHints.get(d.id) != null} ? |${d.name} (${navDepotBankHints.get(d.id)})| : ${d.name}"></option>
               </select>
             </div>
             <div class="mb-3">
@@ -56,7 +56,7 @@
           <tbody>
             <tr th:each="q : ${quantities}">
               <td th:text="${#temporals.format(q.date, 'dd.MM.yyyy')}"></td>
-              <td th:text="${q.depot.name}"></td>
+              <td><span th:text="${q.depot.name}"></span><small th:if="${navDepotBankHints.get(q.depot.id) != null}" class="text-muted ms-1" th:text="|(${navDepotBankHints.get(q.depot.id)})|"></small></td>
               <td class="text-end" th:text="${#numbers.formatDecimal(q.quantity, 1, 'DEFAULT', 4, 'DEFAULT')}"></td>
             </tr>
             <tr th:if="${#lists.isEmpty(quantities)}">

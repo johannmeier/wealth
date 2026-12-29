@@ -57,10 +57,15 @@
             <small th:if="${s.symbol != null}" class="text-muted" th:text="${s.symbol}"></small>
           </td>
           <td class="d-none d-xl-table-cell" th:if="${licensedAnyCriteria}">
-            <span th:each="b : ${propertyBadgesByAsset.get(s.id)}"
-                  th:class="${b.colorIndex != null} ? ('badge me-1 crit-color-' + ${b.colorIndex}) : 'badge bg-secondary me-1'"
-                  th:text="${b.label}"
-                  th:title="${b.tooltip}"></span>
+            <th:block th:each="b : ${propertyBadgesByAsset.get(s.id)}">
+              <a th:if="${b.overviewDefinitionId != null}" data-remember
+                 th:href="@{/statistics/by-value(definitionId=${b.overviewDefinitionId},value=${b.label},returnUrl='/assets')}"
+                 th:class="${b.colorIndex != null} ? ('badge me-1 crit-color-' + ${b.colorIndex}) : 'badge bg-secondary me-1'"
+                 th:text="${b.label}" th:title="${b.tooltip}"></a>
+              <span th:if="${b.overviewDefinitionId == null}"
+                    th:class="${b.colorIndex != null} ? ('badge me-1 crit-color-' + ${b.colorIndex}) : 'badge bg-secondary me-1'"
+                    th:text="${b.label}" th:title="${b.tooltip}"></span>
+            </th:block>
           </td>
           <td class="small">
             <span th:if="${depotsByAsset.get(s.id) == null}" class="text-muted">-</span>

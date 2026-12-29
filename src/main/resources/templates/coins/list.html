@@ -114,7 +114,7 @@
           <!-- Detail-Zeilen (nur bei mehreren Einträgen) -->
           <tr th:each="c : ${entry.value}"
               th:if="${groupSize > 1}"
-              class="coin-detail d-none table-secondary"
+              class="coin-detail d-none stat-row-alt"
               th:attr="data-group=${entry.key}">
             <td class="ps-4 text-muted small" th:text="${c.name}"></td>
             <td>
@@ -131,7 +131,7 @@
                  th:text="${c.asset.name}" class="small"></a>
               <span th:unless="${c.asset != null}" class="text-muted small">Spot</span>
             </td>
-            <td th:text="${c.depot?.name ?: '-'}"></td>
+            <td><span th:text="${c.depot?.name ?: '-'}"></span><th:block th:if="${c.depot != null}"><small th:if="${navDepotBankHints.get(c.depot.id) != null}" class="text-muted ms-1" th:text="|(${navDepotBankHints.get(c.depot.id)})|"></small></th:block></td>
             <td class="text-end">
               <span th:if="${values.get(c.id) != null}"
                     th:text="${#numbers.formatDecimal(values.get(c.id).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></span>

@@ -1,6 +1,7 @@
 package de.wsc.wealth.service;
 
 import de.wsc.wealth.domain.*;
+import de.wsc.wealth.dto.Holding;
 import de.wsc.wealth.dto.WealthPosition;
 import de.wsc.wealth.license.LicenseFeature;
 import de.wsc.wealth.license.LicenseService;
@@ -104,6 +105,28 @@ class StatisticsServiceTest {
 
         assertThat(pos.getDepots().keySet()).containsExactly(2L, 1L);
         assertThat(pos.getDepotName()).isEqualTo("Alpha, Zeta");
+    }
+
+    @Test
+    void getHoldings_listsOneLinePerDepotForMatchingAssetsOnly() {
+        Asset world = asset(1L, "World ETF", new BigDecimal("100.00"), "EUR");
+        Asset other = asset(2L, "Other ETF", new BigDecimal("100.00"), "EUR");
+        when(assetCriteriaService.getValuesByAssetId(7L)).thenReturn(Map.of(1L, "MSCI World", 2L, "DAX"));
+        when(assetCriteriaService.getValuesByAccountId(7L)).thenReturn(Collections.emptyMap());
+        when(quantityRepository.findAllWithAssetAndDepot()).thenReturn(List.of(
+                quantity(world, depot(1L, "Zeta"), new BigDecimal("2")),
+                quantity(world, depot(2L, "Alpha"), new BigDecimal("3")),
+                quantity(other, depot(1L, "Zeta"), new BigDecimal("9"))));
+        when(balanceRepository.findAllWithAccount()).thenReturn(Collections.emptyList());
+        when(coinRepository.findAllByOrderByMetalAscNameAscMintYearAsc()).thenReturn(Collections.emptyList());
+        when(assetService.getEffectivePricesByAssetId()).thenReturn(Map.of(1L, new BigDecimal("100.00")));
+        when(exchangeRateService.toEur(new BigDecimal("100.00"), "EUR")).thenReturn(new BigDecimal("100.00"));
+
+        List<Holding> holdings = statisticsService.getHoldings(7L, "MSCI World");
+
+        assertThat(holdings).extracting(Holding::depotName).containsExactly("Alpha", "Zeta");
+        assertThat(holdings).extracting(Holding::value)
+                .containsExactly(new BigDecimal("300.00"), new BigDecimal("200.00"));
     }
 
     @Test

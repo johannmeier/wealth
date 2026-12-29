@@ -129,7 +129,12 @@ public class AssetCriteriaService {
 
     private CriteriaBadge toBadge(CriteriaDefinition definition, CriteriaOption option, String freeTextValue) {
         String label = option != null ? option.getValue() : freeTextValue;
-        return new CriteriaBadge(label, definition.getName(), definition.getColorIndex());
+        CriteriaBadge badge = new CriteriaBadge(label, definition.getName(), definition.getColorIndex());
+        // free-text criteria such as "Index" name something worth looking up across depots
+        if (definition.getValueType() == CriteriaValueType.FREE_TEXT) {
+            badge.setOverviewDefinitionId(definition.getId());
+        }
+        return badge;
     }
 
     @Transactional(readOnly = true)
