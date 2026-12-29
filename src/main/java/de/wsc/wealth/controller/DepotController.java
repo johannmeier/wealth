@@ -128,11 +128,16 @@ public class DepotController {
         List<Coin> coins = coinService.findByDepotId(id);
         Map<CoinMetal, BigDecimal> coinOzByMetal = new java.util.EnumMap<>(CoinMetal.class);
         Map<CoinMetal, BigDecimal> coinValueByMetal = new java.util.EnumMap<>(CoinMetal.class);
+        Map<CoinMetal, String> coinAssetIdsByMetal = new java.util.EnumMap<>(CoinMetal.class);
         BigDecimal coinTotal = BigDecimal.ZERO;
         for (Coin c : coins) {
             if (c.getMetal() == null || c.getWeightGrams() == null || c.getQuantity() == null) continue;
             BigDecimal oz = c.getWeightOz().multiply(BigDecimal.valueOf(c.getQuantity()));
             coinOzByMetal.merge(c.getMetal(), oz, BigDecimal::add);
+            var pricingAsset = coinService.resolveAssetForPricing(c);
+            if (pricingAsset != null) {
+                coinAssetIdsByMetal.merge(c.getMetal(), pricingAsset.getId().toString(), (a, b) -> a + " " + b);
+            }
             BigDecimal val = coinService.valueEur(c);
             if (val != null) {
                 coinValueByMetal.merge(c.getMetal(), val, BigDecimal::add);
@@ -142,6 +147,7 @@ public class DepotController {
         model.addAttribute("coinOzByMetal", coinOzByMetal);
         model.addAttribute("coinValueByMetal", coinValueByMetal);
         model.addAttribute("coinTotal", coinTotal);
+        model.addAttribute("coinAssetIdsByMetal", coinAssetIdsByMetal);
         return "depots/positions";
     }
 
