@@ -33,11 +33,12 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Each criterion has a color assigned automatically (customizable), shown consistently on badges across the asset list, dashboard and criteria pages
 - Custom criteria can be assigned to both securities and accounts
 - All assigned criteria for a security or account are shown together in a single "Properties" badge column
-- Badges of free-text criteria (e.g. "Index") on the start page and securities list open an overview of all holdings with that value: security, depot, quantity, value and total
+- Badges of free-text criteria (e.g. "Index") on the start page and securities list open an overview of all holdings with that value: security, depot, quantity, value and total. The same overview is available in the Statistics menu, where the value can be selected
 
 ### Banks
 - Manage banks as a central entity that groups accounts and depots
 - View combined total (accounts + depots) per bank
+- Sort the list by name, value or exemption order by clicking the column headers
 - Expand each bank row to see its accounts and depots with individual values
 - Assign or remove accounts and depots from the bank detail page
 - Record the tax exemption order (Freistellungsauftrag, in EUR) granted to each bank; the edit form shows the total across all banks
@@ -50,7 +51,7 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Record date-based balance snapshots
 - For jointly owned accounts, set an ownership share (see [Ownership Share](#ownership-share))
 - Balances are displayed in your configured display currency with the native account currency shown below for reference
-- Sorted alphabetically (case-insensitive) by bank, then account number
+- Sorted alphabetically (case-insensitive) by bank, then account number; click a column header to sort differently
 - "Last changed" column shows the date of the most recent balance entry, highlighted in green when it's today
 - Custom classification criteria can be assigned, same as securities
 
@@ -62,7 +63,7 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - ISIN and WKN are shown next to the security name; positions are sorted by ISIN by default
 - Sort positions by clicking the column headers; the choice is remembered per depot
 - For jointly owned depots, set an ownership share (see [Ownership Share](#ownership-share))
-- Sorted alphabetically (case-insensitive) by bank, then depot name
+- Sorted alphabetically (case-insensitive) by bank, then depot name; click a column header to sort differently
 - "Last changed" column shows the date of the most recent quantity entry, highlighted in green when it's today
 
 ### Ownership Share
@@ -87,7 +88,7 @@ An "Update" / "View" mode switch in the navbar helps track your daily update rou
 - Record date-based quantity history per coin (e.g. when you buy or sell physical coins)
 - Optionally link a coin to a security to use that security's price as the EUR/oz rate
 - Without a linked security, the coin is priced via a shared spot-price security for its metal (the same one automatic BullionVault sync creates) if one exists in your data
-- Group coins by name and metal for a clear overview
+- Group coins by name and metal for a clear overview; the groups can be sorted by clicking the column headers
 - Assign coins to depots
 
 ### Statistics

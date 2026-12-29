@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.16] – 2026-12-29
+
+### Added
+- Sortable columns on the bank, account, depot and coin lists and on the criterion value overview; expanded details stay with their row
+- Statistics menu entry "<criterion> – Overview" for each free-text criterion, with a selection of the value to show
+
+### Changed
+- Sorted tables mark the column of the default order
+- "Edit" is the first entry in the actions menus of banks and FinTS connections
+- The "Designation" column is now called "Name"
+
 ## [1.0.15] – 2026-12-29
 
 ### Added
