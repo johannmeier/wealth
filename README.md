@@ -39,7 +39,7 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - Manage banks as a central entity that groups accounts and depots
 - View combined total (accounts + depots) per bank
 - Sort the list by name, value or exemption order by clicking the column headers
-- Expand each bank row to see its accounts and depots with individual values
+- Expand each bank row, or all at once, to see its accounts and depots with individual values
 - Assign or remove accounts and depots from the bank detail page
 - Record the tax exemption order (Freistellungsauftrag, in EUR) granted to each bank; the edit form shows the total across all banks
 - Deleting a bank is blocked while accounts or depots are still assigned to it
@@ -91,7 +91,7 @@ An "Update" / "View" mode switch in the navbar helps track your daily update rou
 - Assign coins to depots
 
 ### Statistics
-The statistics menu lists one entry per classification criterion (system and custom), each grouping positions by that criterion's values and showing total wealth, individual position percentages, and a pie chart. Expanded groups link to the depots and accounts holding each position. Positions without a value for the selected criterion — e.g. accounts under a security-only system criterion — fall into a shared "No Value" group.
+The statistics menu lists one entry per classification criterion (system and custom), each grouping positions by that criterion's values and showing total wealth, individual position percentages, and a pie chart. Groups can be expanded one by one or all at once; expanded groups link to the depots and accounts holding each position. Positions without a value for the selected criterion — e.g. accounts under a security-only system criterion — fall into a shared "No Value" group.
 
 ### Wealth History
 Monthly chart and table showing how total wealth developed over time, broken down into securities, accounts and coins. Values are calculated using recorded historical prices and quantities for each month-end date.

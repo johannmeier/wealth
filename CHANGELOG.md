@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.17] – 2026-12-29
+
+### Added
+- "Expand all" button on the bank list and the statistics by criterion
+
+### Changed
+- The expand button of a bank shows the number of accounts and depots and sits in the actions column, as in the other tables
+
+### Removed
+- Sync icon in the bank list; the sync pages remain in the Import menu
+
 ## [1.0.16] – 2026-12-29
 
 ### Added
