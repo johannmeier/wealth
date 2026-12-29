@@ -149,6 +149,7 @@ public class BankController {
     @GetMapping("/new")
     public String newForm(Model model) {
         model.addAttribute("bank", new Bank());
+        addOtherExemptionSum(model, null);
         return "banks/form";
     }
 
@@ -156,7 +157,17 @@ public class BankController {
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("bank", bankService.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        addOtherExemptionSum(model, id);
         return "banks/form";
+    }
+
+    /** Exemption orders of all banks but the edited one; the form adds the amount being entered. */
+    private void addOtherExemptionSum(Model model, Long editedBankId) {
+        model.addAttribute("otherExemptionSum", bankService.findAll().stream()
+            .filter(b -> !b.getId().equals(editedBankId))
+            .map(Bank::getExemptionOrder)
+            .filter(java.util.Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     @PostMapping("/save")

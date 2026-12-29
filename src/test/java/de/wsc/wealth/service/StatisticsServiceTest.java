@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -84,6 +85,25 @@ class StatisticsServiceTest {
         assertThat(pos.getQuantity()).isEqualByComparingTo(new BigDecimal("5"));
         assertThat(pos.getCurrency()).isEqualTo("EUR");
         assertThat(pos.getPercentage()).isEqualByComparingTo(new BigDecimal("100.00"));
+    }
+
+    @Test
+    void getAllPositions_exposesDepotIdsSortedByName() {
+        Asset asset = asset(1L, "World ETF", new BigDecimal("100.00"), "EUR");
+        when(assetRepository.findAllByArchivedFalseOrderByNameAsc()).thenReturn(List.of(asset));
+        when(quantityRepository.findAllWithAssetAndDepot()).thenReturn(List.of(
+                quantity(asset, depot(1L, "Zeta"), new BigDecimal("1")),
+                quantity(asset, depot(2L, "Alpha"), new BigDecimal("1"))));
+        when(accountRepository.findAllByOrderByBankNameAscAccountNumberAsc()).thenReturn(Collections.emptyList());
+        when(balanceRepository.findAllWithAccount()).thenReturn(Collections.emptyList());
+        when(coinRepository.findAllByOrderByMetalAscNameAscMintYearAsc()).thenReturn(Collections.emptyList());
+        when(assetService.getEffectivePricesByAssetId()).thenReturn(Map.of(1L, new BigDecimal("100.00")));
+        when(exchangeRateService.toEur(new BigDecimal("100.00"), "EUR")).thenReturn(new BigDecimal("100.00"));
+
+        WealthPosition pos = statisticsService.getAllPositions().get(0);
+
+        assertThat(pos.getDepots().keySet()).containsExactly(2L, 1L);
+        assertThat(pos.getDepotName()).isEqualTo("Alpha, Zeta");
     }
 
     @Test

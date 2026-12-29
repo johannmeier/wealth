@@ -33,6 +33,7 @@
         <th scope="col" style="width:2rem"></th>
         <th scope="col" th:text="#{col.name}">Name</th>
         <th scope="col" class="text-end" th:text="#{col.value}">Wert</th>
+        <th scope="col" class="text-end" th:text="#{col.exemption-order}">Freistellungsauftrag</th>
         <th scope="col" th:text="#{common.actions}">Aktionen</th>
       </tr>
     </thead>
@@ -48,6 +49,8 @@
           <td th:text="${b.name}"></td>
           <td class="text-end" style="white-space:nowrap"
               th:text="${#numbers.formatDecimal(bankTotals.get(b.id).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
+          <td class="text-end" style="white-space:nowrap"
+              th:text="${b.exemptionOrder != null} ? ${#numbers.formatDecimal(b.exemptionOrder, 1, 'DEFAULT', 2, 'DEFAULT')} + ' EUR' : '—'"></td>
           <td>
             <div class="d-flex gap-1 align-items-center">
             <div class="dropdown">
@@ -74,7 +77,7 @@
         </tr>
         <!-- Aufklapp-Zeile -->
         <tr class="collapse" th:id="'bank-' + ${b.id}">
-          <td colspan="4" class="p-0 border-0">
+          <td colspan="5" class="p-0 border-0">
             <div class="px-4 py-3 bg-body-secondary">
               <div class="row g-3">
                 <!-- Konten -->
@@ -132,7 +135,7 @@
         </tr>
       </th:block>
       <tr th:if="${#lists.isEmpty(banks)}">
-        <td colspan="4" class="text-center text-muted" th:text="#{page.banks.empty}">Keine Banken vorhanden.</td>
+        <td colspan="5" class="text-center text-muted" th:text="#{page.banks.empty}">Keine Banken vorhanden.</td>
       </tr>
     </tbody>
   </table>
