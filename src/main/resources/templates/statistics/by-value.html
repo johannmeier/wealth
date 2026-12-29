@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <title th:text="${value}">Übersicht</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<div class="container-fluid px-4 mt-4">
+  <div class="table-section">
+  <h3><span th:if="${definition != null}" th:text="${definition.name} + ': '"></span><span th:text="${value}"></span></h3>
+  <div class="table-responsive">
+    <table class="table table-striped align-middle" th:with="backUrl=@{/statistics/by-value(definitionId=${definition?.id},value=${value},returnUrl=${returnUrl})}">
+      <caption class="visually-hidden" th:text="${value}">Übersicht</caption>
+      <thead class="table-dark">
+        <tr>
+          <th scope="col" th:text="#{col.designation}">Bezeichnung</th>
+          <th scope="col" th:text="#{col.depot-account}">Depot/Konto</th>
+          <th scope="col" class="text-end" th:text="#{col.amount-qty}">Anzahl</th>
+          <th scope="col" class="text-end" th:text="#{col.value}">Wert</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="h : ${holdings}"
+            th:attr="data-id=${h.accountId != null ? 'account-' + h.accountId : h.assetId + '-' + h.depotId + '-' + h.ounces}">
+          <td>
+            <span th:text="${h.name}"></span>
+            <br th:if="${!#strings.isEmpty(h.isin) or h.wkn != null}"/>
+            <small th:if="${!#strings.isEmpty(h.isin)}" class="text-muted" th:text="${h.isin}"></small>
+            <small th:if="${!#strings.isEmpty(h.isin) and h.wkn != null}" class="text-muted">&middot;</small>
+            <small th:if="${h.wkn != null}" class="text-muted" th:text="'WKN ' + ${h.wkn}"></small>
+          </td>
+          <td>
+            <a th:if="${h.depotId != null}" th:href="@{/depots/{id}/positions(id=${h.depotId},returnUrl=${backUrl})}" data-remember
+               th:attr="data-highlight-list=|positions-${h.depotId}|,data-highlight-id=${h.assetId}" th:text="${h.depotName}"></a><small th:if="${navDepotBankHints.get(h.depotId) != null}" class="text-muted ms-1" th:text="|(${navDepotBankHints.get(h.depotId)})|"></small>
+            <a th:if="${h.accountId != null}" th:href="@{/accounts/{id}/balances(id=${h.accountId},returnUrl=${backUrl})}" data-remember
+               th:text="#{page.accounts.balances.title}">Salden</a>
+            <span th:if="${h.depotId == null and h.accountId == null}">-</span>
+          </td>
+          <td class="text-end" style="white-space:nowrap"
+              th:text="${h.quantity != null ? #numbers.formatDecimal(h.quantity, 1, 'DEFAULT', 4, 'DEFAULT') + (h.ounces ? ' oz' : '') : '-'}"></td>
+          <td class="text-end" style="white-space:nowrap"
+              th:text="${#numbers.formatDecimal(h.value.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(holdings)}">
+          <td colspan="4" class="text-center text-muted" th:text="#{page.statistics.no-data}">Keine Daten vorhanden.</td>
+        </tr>
+        <tr class="table-dark fw-bold">
+          <td colspan="3" th:text="#{common.total}">Gesamt</td>
+          <td class="text-end" style="white-space:nowrap"
+              th:text="${#numbers.formatDecimal(total.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <a th:href="${returnUrl}" class="btn btn-outline-secondary" th:text="#{common.back}">Zurück</a>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/row-highlight.js}"></script>
+<script th:inline="javascript">
+  wealthRowHighlight('by-value-' + /*[[${value}]]*/ '');
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@
   <h3 th:text="#{csv.import.title}">CSV-Import</h3>
   <p class="text-muted">
     <span th:text="#{page.depots.title}">Depot</span>:
-    <strong th:text="${depot.name}"></strong>
+    <strong th:text="${depot.name}"></strong><small th:if="${navDepotBankHints.get(depot.id) != null}" class="text-muted ms-1" th:text="|(${navDepotBankHints.get(depot.id)})|"></small>
   </p>
 
   <!-- Error alert -->

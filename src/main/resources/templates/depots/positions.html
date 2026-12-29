@@ -15,7 +15,7 @@
   <div class="table-section">
   <div class="row g-4 align-items-start">
     <div class="col-lg-4 overflow-hidden">
-      <h3><span th:text="#{col.depot}">Depot</span>: <span th:text="${depot.name}"></span></h3>
+      <h3><span th:text="#{col.depot}">Depot</span>: <span th:text="${depot.name}"></span><small th:if="${navDepotBankHints.get(depot.id) != null}" class="text-muted fs-6 ms-1" th:text="|(${navDepotBankHints.get(depot.id)})|"></small></h3>
       <div class="card">
         <div class="card-header" id="formHeader" th:text="#{page.depots.positions.new}">Neuer Bestand</div>
         <div class="card-body">

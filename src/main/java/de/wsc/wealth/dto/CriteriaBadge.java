@@ -4,6 +4,7 @@ public class CriteriaBadge {
     private String label;
     private String tooltip;
     private Integer colorIndex;
+    private Long overviewDefinitionId; // set if the badge leads to the overview of its value
 
     public CriteriaBadge() {}
 
@@ -19,4 +20,6 @@ public class CriteriaBadge {
     public void setTooltip(String tooltip) { this.tooltip = tooltip; }
     public Integer getColorIndex() { return colorIndex; }
     public void setColorIndex(Integer colorIndex) { this.colorIndex = colorIndex; }
+    public Long getOverviewDefinitionId() { return overviewDefinitionId; }
+    public void setOverviewDefinitionId(Long overviewDefinitionId) { this.overviewDefinitionId = overviewDefinitionId; }
 }

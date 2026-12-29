@@ -39,10 +39,15 @@
       <tr th:each="pos : ${positions}" th:attr="data-id=${pos.type + '-' + pos.id}">
         <td th:text="${pos.name}"></td>
         <td th:if="${licensedAnyCriteria}">
-          <span th:each="b : ${pos.type == 'ACCOUNT' ? accountPropertyBadges.get(pos.id) : assetPropertyBadges.get(pos.id)}"
-                th:class="${b.colorIndex != null} ? ('badge me-1 crit-color-' + ${b.colorIndex}) : 'badge bg-secondary me-1'"
-                th:text="${b.label}"
-                th:title="${b.tooltip}"></span>
+          <th:block th:each="b : ${pos.type == 'ACCOUNT' ? accountPropertyBadges.get(pos.id) : assetPropertyBadges.get(pos.id)}">
+            <a th:if="${b.overviewDefinitionId != null}" data-remember
+               th:href="@{/statistics/by-value(definitionId=${b.overviewDefinitionId},value=${b.label},returnUrl='/')}"
+               th:class="${b.colorIndex != null} ? ('badge me-1 crit-color-' + ${b.colorIndex}) : 'badge bg-secondary me-1'"
+               th:text="${b.label}" th:title="${b.tooltip}"></a>
+            <span th:if="${b.overviewDefinitionId == null}"
+                  th:class="${b.colorIndex != null} ? ('badge me-1 crit-color-' + ${b.colorIndex}) : 'badge bg-secondary me-1'"
+                  th:text="${b.label}" th:title="${b.tooltip}"></span>
+          </th:block>
         </td>
         <td>
           <th:block th:if="${pos.type != 'ACCOUNT' and depotsByAsset.get(pos.id) != null and !depotsByAsset.get(pos.id).isEmpty()}">
@@ -54,8 +59,10 @@
           <a th:if="${pos.type == 'ACCOUNT'}"
              th:href="@{/accounts/{id}/balances(id=${pos.id},returnUrl='/')}" data-remember
              th:text="#{page.accounts.balances.title}">Salden</a>
-          <span th:unless="${pos.type == 'ACCOUNT' or (pos.type != 'ACCOUNT' and depotsByAsset.get(pos.id) != null and !depotsByAsset.get(pos.id).isEmpty())}"
-                th:text="${pos.depotName ?: '-'}"></span>
+          <th:block th:unless="${pos.type == 'ACCOUNT' or (pos.type != 'ACCOUNT' and depotsByAsset.get(pos.id) != null and !depotsByAsset.get(pos.id).isEmpty())}">
+            <span th:each="d, i : ${pos.depots}"><span th:text="${d.value}"></span><small th:if="${navDepotBankHints.get(d.key) != null}" class="text-muted ms-1" th:text="|(${navDepotBankHints.get(d.key)})|"></small><span th:unless="${i.last}">, </span></span>
+            <span th:if="${pos.depots.isEmpty()}">-</span>
+          </th:block>
         </td>
         <td class="text-end" th:text="${pos.quantity != null ? #numbers.formatDecimal(pos.quantity, 1, 'DEFAULT', 4, 'DEFAULT') : '-'}"></td>
         <td class="text-end" style="white-space:nowrap" th:text="${pos.price != null ? #numbers.formatDecimal(pos.price.multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT') + ' ' + displayCurrency : '-'}"></td>

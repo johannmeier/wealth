@@ -79,7 +79,7 @@
         <option value="" th:text="#{form.select}">-- wählen --</option>
         <option th:each="d : ${depots}"
                 th:value="${d.id}"
-                th:text="${d.name}"
+                th:text="${navDepotBankHints.get(d.id) != null} ? |${d.name} (${navDepotBankHints.get(d.id)})| : ${d.name}"
                 th:selected="${coin.depot != null and coin.depot.id == d.id}"></option>
       </select>
     </div>

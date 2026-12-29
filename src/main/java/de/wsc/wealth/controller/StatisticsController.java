@@ -1,6 +1,7 @@
 package de.wsc.wealth.controller;
 
 import de.wsc.wealth.domain.CriteriaDefinition;
+import de.wsc.wealth.dto.Holding;
 import de.wsc.wealth.dto.StatisticsGroup;
 import de.wsc.wealth.service.CriteriaService;
 import de.wsc.wealth.service.StatisticsService;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
@@ -45,6 +47,24 @@ public class StatisticsController {
         model.addAttribute("groups", groups);
         model.addAttribute("totalWealth", statisticsService.getTotalWealth());
         return "statistics/by-criteria";
+    }
+
+    @GetMapping("/by-value")
+    public String byValue(@RequestParam Long definitionId, @RequestParam String value,
+                          @RequestParam(defaultValue = "/") String returnUrl, Model model) {
+        // license-filtered, so an unlicensed criterion yields an empty page
+        CriteriaDefinition definition = criteriaService.findAll().stream()
+            .filter(d -> d.getId().equals(definitionId)).findFirst().orElse(null);
+        List<Holding> holdings = definition != null
+            ? statisticsService.getHoldings(definitionId, value)
+            : Collections.emptyList();
+
+        model.addAttribute("definition", definition);
+        model.addAttribute("value", value);
+        model.addAttribute("holdings", holdings);
+        model.addAttribute("total", holdings.stream().map(Holding::value).reduce(BigDecimal.ZERO, BigDecimal::add));
+        model.addAttribute("returnUrl", returnUrl);
+        return "statistics/by-value";
     }
 
     @GetMapping("/history")

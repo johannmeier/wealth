@@ -1,6 +1,7 @@
 package de.wsc.wealth.service;
 
 import de.wsc.wealth.domain.*;
+import de.wsc.wealth.dto.Holding;
 import de.wsc.wealth.dto.MonthlyWealth;
 import de.wsc.wealth.dto.StatisticsGroup;
 import de.wsc.wealth.dto.WealthPosition;
@@ -184,6 +185,69 @@ public class StatisticsService {
         positions.sort(Comparator.comparing(WealthPosition::getPercentage,
             Comparator.nullsLast(Comparator.reverseOrder())));
         return positions;
+    }
+
+    /**
+     * The securities and accounts carrying the given criterion value, one line per depot.
+     * Coins count towards the security they are priced by, as in {@link #getAllPositions()}.
+     */
+    public List<Holding> getHoldings(Long definitionId, String value) {
+        Map<Long, String> valueByAssetId = assetCriteriaService.getValuesByAssetId(definitionId);
+        Map<Long, String> valueByAccountId = assetCriteriaService.getValuesByAccountId(definitionId);
+        List<Holding> holdings = new ArrayList<>();
+
+        Map<String, AssetQuantity> latest = new HashMap<>();
+        for (AssetQuantity q : quantityRepository.findAllWithAssetAndDepot()) {
+            if (q.getDate() == null || q.getQuantity() == null) continue;
+            latest.merge(q.getAsset().getId() + "_" + q.getDepot().getId(), q,
+                (a, b) -> b.getDate().isAfter(a.getDate()) ? b : a);
+        }
+        Map<Long, BigDecimal> prices = assetService.getEffectivePricesByAssetId();
+        for (AssetQuantity q : latest.values()) {
+            Asset asset = q.getAsset();
+            if (asset.isArchived() || !value.equals(valueByAssetId.get(asset.getId()))) continue;
+            if (q.getQuantity().compareTo(BigDecimal.ZERO) <= 0) continue;
+            BigDecimal priceEur = exchangeRateService.toEur(prices.get(asset.getId()), asset.getCurrency());
+            holdings.add(new Holding(asset.getId(), null, asset.getName(), asset.getIsin(), asset.getWkn(),
+                q.getDepot().getId(), q.getDepot().getName(), q.getQuantity(), false,
+                computeValue(q.getQuantity(), priceEur)));
+        }
+
+        if (licenseService.isFeatureEnabled(LicenseFeature.COINS)) {
+            Map<String, Holding> coins = new HashMap<>();
+            for (Coin coin : coinRepository.findAllByOrderByMetalAscNameAscMintYearAsc()) {
+                Asset asset = coinService.resolveAssetForPricing(coin);
+                if (asset == null || !value.equals(valueByAssetId.get(asset.getId()))) continue;
+                BigDecimal val = coinService.valueEur(coin);
+                if (val == null) continue;
+                Depot depot = coin.getDepot();
+                BigDecimal oz = coin.getWeightOz() == null || coin.getQuantity() == null ? BigDecimal.ZERO
+                    : coin.getWeightOz().multiply(BigDecimal.valueOf(coin.getQuantity()));
+                Holding holding = new Holding(asset.getId(), null, asset.getName(), asset.getIsin(), asset.getWkn(),
+                    depot != null ? depot.getId() : null, depot != null ? depot.getName() : null, oz, true, val);
+                coins.merge(asset.getId() + "_" + holding.depotId(), holding, (a, b) -> new Holding(
+                    a.assetId(), null, a.name(), a.isin(), a.wkn(), a.depotId(), a.depotName(),
+                    a.quantity().add(b.quantity()), true, a.value().add(b.value())));
+            }
+            holdings.addAll(coins.values());
+        }
+
+        Map<Long, AccountBalance> latestBalances = new HashMap<>();
+        for (AccountBalance b : balanceRepository.findAllWithAccount()) {
+            if (b.getDate() == null || !value.equals(valueByAccountId.get(b.getAccount().getId()))) continue;
+            latestBalances.merge(b.getAccount().getId(), b, (a, c) -> c.getDate().isAfter(a.getDate()) ? c : a);
+        }
+        for (AccountBalance b : latestBalances.values()) {
+            Account account = b.getAccount();
+            BigDecimal balEur = exchangeRateService.toEur(b.getBalance(), account.getCurrency());
+            if (balEur == null) continue;
+            holdings.add(new Holding(null, account.getId(), account.getDisplayName(), null, null,
+                null, null, null, false, balEur));
+        }
+
+        holdings.sort(Comparator.comparing(Holding::name, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(Holding::depotName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+        return holdings;
     }
 
     public BigDecimal getTotalWealth() {
