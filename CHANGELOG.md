@@ -11,7 +11,6 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Sorted tables mark the column of the default order
 - "Edit" is the first entry in the actions menus of banks and FinTS connections
-- The "Designation" column is now called "Name"
 
 ## [1.0.15] – 2026-12-29
 
