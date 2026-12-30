@@ -90,12 +90,10 @@ public class StatisticsService {
 
             Map<Long, AssetQuantity> byDepot = latestQtyByAssetDepot.getOrDefault(asset.getId(), Map.of());
             for (AssetQuantity latest : byDepot.values()) {
-                // Already scaled to the depot's ownership share at save time (see
-                // DepotService/AssetService.saveQuantity and each import service's persist step).
                 BigDecimal qty = latest.getQuantity();
                 if (qty.compareTo(BigDecimal.ZERO) <= 0) continue;
                 totalQuantity = totalQuantity.add(qty);
-                totalValue = totalValue.add(computeValue(qty, priceEur));
+                totalValue = totalValue.add(computeValue(latest.getDepot().ownedPart(qty), priceEur));
                 assetDepots.add(latest.getDepot());
             }
 
@@ -116,9 +114,7 @@ public class StatisticsService {
         for (Account account : accountRepository.findAllByOrderByBankNameAscAccountNumberAsc()) {
             AccountBalance latest = latestBalByAccount.get(account.getId());
             if (latest == null) continue;
-            // Account balances are already scaled to the ownership share at save time (see
-            // AccountService.saveBalance / FintsService.persistData) — no further scaling here.
-            BigDecimal balEur = exchangeRateService.toEur(latest.getBalance(), account.getCurrency());
+            BigDecimal balEur = exchangeRateService.toEur(account.ownedPart(latest.getBalance()), account.getCurrency());
             if (balEur == null) continue;
             WealthPosition p = new WealthPosition();
             p.setId(account.getId());
@@ -222,7 +218,7 @@ public class StatisticsService {
             BigDecimal priceEur = exchangeRateService.toEur(prices.get(asset.getId()), asset.getCurrency());
             holdings.add(new Holding(asset.getId(), null, asset.getName(), asset.getIsin(), asset.getWkn(),
                 q.getDepot().getId(), q.getDepot().getName(), q.getQuantity(), false,
-                computeValue(q.getQuantity(), priceEur)));
+                computeValue(q.getDepot().ownedPart(q.getQuantity()), priceEur)));
         }
 
         if (licenseService.isFeatureEnabled(LicenseFeature.COINS)) {
@@ -251,7 +247,7 @@ public class StatisticsService {
         }
         for (AccountBalance b : latestBalances.values()) {
             Account account = b.getAccount();
-            BigDecimal balEur = exchangeRateService.toEur(b.getBalance(), account.getCurrency());
+            BigDecimal balEur = exchangeRateService.toEur(account.ownedPart(b.getBalance()), account.getCurrency());
             if (balEur == null) continue;
             holdings.add(new Holding(null, account.getId(), account.getDisplayName(), null, null,
                 null, null, null, false, balEur));
@@ -309,10 +305,14 @@ public class StatisticsService {
         // coinId -> date -> quantity
         Map<Long, TreeMap<LocalDate, Integer>> coinQtyMap = new HashMap<>();
 
+        // (assetId)_(depotId) -> depot, for its ownership share
+        Map<String, Depot> depotByKey = new HashMap<>();
+
         LocalDate minDate = null;
         for (AssetQuantity q : allQuantities) {
             String key = q.getAsset().getId() + "_" + q.getDepot().getId();
             quantityMap.computeIfAbsent(key, k -> new TreeMap<>()).put(q.getDate(), q.getQuantity());
+            depotByKey.put(key, q.getDepot());
             if (minDate == null || q.getDate().isBefore(minDate)) minDate = q.getDate();
         }
         for (PriceHistory p : allPrices) {
@@ -360,7 +360,6 @@ public class StatisticsService {
                 Long assetId = Long.parseLong(entry.getKey().split("_")[0]);
                 Asset asset = assetById.get(assetId);
                 if (asset == null) continue;
-                // Already scaled to the depot's ownership share at save time.
 
                 BigDecimal priceEur = null;
                 TreeMap<LocalDate, PriceHistory> prMap = priceMap.get(assetId);
@@ -376,7 +375,7 @@ public class StatisticsService {
                 }
                 if (priceEur == null) continue;
 
-                assetsValue = assetsValue.add(qty.multiply(priceEur).setScale(2, RoundingMode.HALF_UP));
+                assetsValue = assetsValue.add(depotByKey.get(entry.getKey()).ownedPart(qty).multiply(priceEur).setScale(2, RoundingMode.HALF_UP));
             }
 
             for (Map.Entry<Long, TreeMap<LocalDate, BigDecimal>> entry : balanceMap.entrySet()) {
@@ -384,8 +383,7 @@ public class StatisticsService {
                 if (balEntry == null || balEntry.getValue() == null) continue;
                 Account account = accountById.get(entry.getKey());
                 if (account == null) continue;
-                // Already scaled to the ownership share at save time (see saveBalance/persistData).
-                BigDecimal balEur = exchangeRateService.toEur(balEntry.getValue(), account.getCurrency());
+                BigDecimal balEur = exchangeRateService.toEur(account.ownedPart(balEntry.getValue()), account.getCurrency());
                 if (balEur != null) accountsValue = accountsValue.add(balEur);
             }
 

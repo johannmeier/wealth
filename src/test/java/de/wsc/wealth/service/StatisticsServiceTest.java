@@ -63,6 +63,28 @@ class StatisticsServiceTest {
     }
 
     @Test
+    void getAllPositions_withOwnershipShare_scalesValueButNotQuantity() {
+        Asset asset = asset(1L, "World ETF", new BigDecimal("100.00"), "EUR");
+        Depot depot = depot(1L, "Joint");
+        depot.setOwnershipShare(new BigDecimal("50"));
+        AssetQuantity qty = quantity(asset, depot, new BigDecimal("5"));
+
+        when(assetRepository.findAllByArchivedFalseOrderByNameAsc()).thenReturn(List.of(asset));
+        when(quantityRepository.findAllWithAssetAndDepot()).thenReturn(List.of(qty));
+        when(accountRepository.findAllByOrderByBankNameAscAccountNumberAsc()).thenReturn(List.of());
+        when(balanceRepository.findAllWithAccount()).thenReturn(List.of());
+        when(coinRepository.findAllByOrderByMetalAscNameAscMintYearAsc()).thenReturn(List.of());
+        when(assetService.getEffectivePricesByAssetId()).thenReturn(Map.of(1L, new BigDecimal("100.00")));
+        when(exchangeRateService.toEur(new BigDecimal("100.00"), "EUR"))
+                .thenReturn(new BigDecimal("100.00"));
+
+        WealthPosition pos = statisticsService.getAllPositions().get(0);
+
+        assertThat(pos.getValue()).isEqualByComparingTo("250.00");
+        assertThat(pos.getQuantity()).isEqualByComparingTo("5");
+    }
+
+    @Test
     void getAllPositions_withAssetAndQuantity_returnsCorrectPosition() {
         Asset asset = asset(1L, "World ETF", new BigDecimal("100.00"), "EUR");
         Depot depot = depot(1L, "Main");

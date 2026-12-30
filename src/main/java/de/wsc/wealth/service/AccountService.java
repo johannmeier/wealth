@@ -61,9 +61,6 @@ public class AccountService {
         Account account = accountRepository.findById(accountId).orElseThrow();
         balance.setId(null);
         balance.setAccount(account);
-        if (balance.getBalance() != null) {
-            balance.setBalance(balance.getBalance().multiply(account.getOwnershipFactor()));
-        }
         return balanceRepository.save(balance);
     }
 

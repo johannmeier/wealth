@@ -142,7 +142,7 @@ public class BullionVaultService {
                     b.setDate(today);
                     return b;
                 });
-            bal.setBalance(amount.multiply(account.getOwnershipFactor()));
+            bal.setBalance(amount);
             balanceRepository.save(bal);
             balancesUpdated++;
         }
@@ -171,7 +171,7 @@ public class BullionVaultService {
                     return depotRepository.save(d);
                 });
 
-            BigDecimal newQty = pos.oz().multiply(depot.getOwnershipFactor());
+            BigDecimal newQty = pos.oz();
             BigDecimal oldQty = quantityRepository
                 .findFirstByAssetAndDepotOrderByDateDesc(asset, depot)
                 .map(AssetQuantity::getQuantity)

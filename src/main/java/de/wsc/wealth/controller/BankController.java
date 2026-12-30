@@ -59,7 +59,7 @@ public class BankController {
             for (de.wsc.wealth.domain.Account a : accs) {
                 BigDecimal raw = latestBalances.get(a.getId());
                 if (raw != null) {
-                    BigDecimal eur = exchangeRateService.toEur(raw, a.getCurrency());
+                    BigDecimal eur = exchangeRateService.toEur(a.ownedPart(raw), a.getCurrency());
                     if (eur != null) { accountValuesEur.put(a.getId(), eur); total = total.add(eur); }
                 }
             }
@@ -95,7 +95,7 @@ public class BankController {
         for (Account a : accounts) {
             BigDecimal raw = latestBalances.get(a.getId());
             if (raw != null) {
-                BigDecimal eur = exchangeRateService.toEur(raw, a.getCurrency());
+                BigDecimal eur = exchangeRateService.toEur(a.ownedPart(raw), a.getCurrency());
                 if (eur != null) { accountValuesEur.put(a.getId(), eur); accountTotal = accountTotal.add(eur); }
             }
         }

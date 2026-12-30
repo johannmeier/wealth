@@ -196,7 +196,7 @@ class FintsServiceTest {
     }
 
     @Test
-    void persistData_withJointlyOwnedAccount_storesOnlyOwnershipShareOfBalance() {
+    void persistData_withJointlyOwnedAccount_storesFullBalance() {
         FintsConfig config = configWithoutBank();
         Bank bank = new Bank();
         bank.setId(2L);
@@ -222,7 +222,7 @@ class FintsServiceTest {
 
         ArgumentCaptor<AccountBalance> captor = ArgumentCaptor.forClass(AccountBalance.class);
         verify(balanceRepository).save(captor.capture());
-        assertThat(captor.getValue().getBalance()).isEqualByComparingTo("250.00");
+        assertThat(captor.getValue().getBalance()).isEqualByComparingTo("500.00");
     }
 
     @Test
