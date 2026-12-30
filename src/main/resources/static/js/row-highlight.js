@@ -6,6 +6,7 @@
  * inside it remembers the row. serverId is the row a redirect asked to highlight, if any.
  * A link with data-highlight-list and data-highlight-id marks that row in the list it leads to.
  * A row also matches the ids listed (space separated) in its data-rows attribute.
+ * mark() on the returned object does both for actions that stay on the page.
  * reveal, if given, is called with the row before it is scrolled to, e.g. to expand its group.
  */
 function wealthRowHighlight(listKey, serverId, reveal) {
@@ -25,6 +26,11 @@ function wealthRowHighlight(listKey, serverId, reveal) {
     });
   });
 
+  function highlight(row) {
+    document.querySelectorAll('.row-highlight').forEach(function (r) { r.classList.remove('row-highlight'); });
+    row.classList.add('row-highlight');
+  }
+
   // pageshow also fires when the browser restores the page from its back/forward cache
   window.addEventListener('pageshow', function () {
     var id = sessionStorage.getItem(storeKey) || serverId;
@@ -33,10 +39,12 @@ function wealthRowHighlight(listKey, serverId, reveal) {
     var row = document.querySelector('tr[data-id="' + id + '"], tr[data-rows~="' + id + '"]');
     if (!row) return;
     if (reveal) reveal(row);
-    document.querySelectorAll('.row-highlight').forEach(function (r) { r.classList.remove('row-highlight'); });
-    row.classList.add('row-highlight');
+    highlight(row);
     row.scrollIntoView({behavior: 'smooth', block: 'center'});
   });
 
-  return {remember: function (id) { sessionStorage.setItem(storeKey, id); }};
+  function remember(id) { sessionStorage.setItem(storeKey, id); }
+
+  // mark: highlights the row right away, e.g. when it is expanded, and remembers it
+  return {remember: remember, mark: function (row) { highlight(row); remember(row.dataset.id); }};
 }

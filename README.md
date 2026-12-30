@@ -72,7 +72,7 @@ Accounts, depots and FinTS connections have an optional "Ownership share %" fiel
 - Row actions are collected in a ☰ actions menu in each table
 - Following a depot link from the start page, the securities list, the statistics or an index overview highlights the chosen entry on the depot positions page
 - Where a depot name does not reveal its bank, the bank is shown in parentheses
-- After working on an entry and returning to the securities list, depot list, depot positions, start page, statistics or index overview, that row is highlighted and scrolled into view
+- After working on an entry and returning to the securities list, depot list, depot positions, start page, statistics, index overview, bank list or coin list, that row is highlighted and scrolled into view
 
 ### Update Mode
 An "Update" / "View" mode switch in the navbar helps track your daily update routine:
