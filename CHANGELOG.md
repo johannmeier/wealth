@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.18] – 2026-12-30
+
+### Changed
+- Balances and quantities of accounts and depots with an ownership share are saved in full, as the bank reports them; the share is applied only when values and totals are calculated, including the wealth history
+- The accounts list shows the full balance below your share
+
+**Upgrade note:** entries saved in reduced form by earlier versions are not converted automatically. Correct them by hand, otherwise the share is applied to them twice.
+
+### Fixed
+- The last used row is now highlighted in the bank and coin lists
+
 ## [1.0.17] – 2026-12-29
 
 ### Added
