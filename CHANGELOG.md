@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file.
 - The accounts list shows the full balance below your share
 
 **Upgrade note:** entries saved in reduced form by earlier versions are not converted automatically. Correct them by hand, otherwise the share is applied to them twice.
-
+    
 ### Fixed
 - The last used row is now highlighted in the bank and coin lists
 
