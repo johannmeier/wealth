@@ -48,15 +48,16 @@ public class AccountController {
     public String list(Model model) {
         List<Account> accounts = accountService.findAll();
         Map<Long, BigDecimal> latestBalances = accountService.getLatestBalancesByAccountId();
-        Map<Long, String> currencyById = accounts.stream()
-            .collect(Collectors.toMap(Account::getId, Account::getCurrency));
+        Map<Long, Account> accountById = accounts.stream()
+            .collect(Collectors.toMap(Account::getId, a -> a));
 
         Map<Long, BigDecimal> latestBalancesEur = new HashMap<>();
         BigDecimal total = BigDecimal.ZERO;
         for (Map.Entry<Long, BigDecimal> entry : latestBalances.entrySet()) {
             if (entry.getValue() == null) continue;
-            String currency = currencyById.getOrDefault(entry.getKey(), "EUR");
-            BigDecimal eurVal = exchangeRateService.toEur(entry.getValue(), currency);
+            Account account = accountById.get(entry.getKey());
+            if (account == null) continue;
+            BigDecimal eurVal = exchangeRateService.toEur(account.ownedPart(entry.getValue()), account.getCurrency());
             if (eurVal != null) {
                 latestBalancesEur.put(entry.getKey(), eurVal);
                 total = total.add(eurVal);

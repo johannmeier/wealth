@@ -191,8 +191,7 @@ public class AssetService {
                 q.setDate(quantity.getDate());
                 return q;
             });
-        entry.setQuantity(quantity.getQuantity() != null
-            ? quantity.getQuantity().multiply(depot.getOwnershipFactor()) : null);
+        entry.setQuantity(quantity.getQuantity());
         return quantityRepository.save(entry);
     }
 

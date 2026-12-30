@@ -47,6 +47,8 @@ The app starts on **http://localhost:8080**. On first launch it prompts for a na
 
 **All monetary values are stored and calculated in EUR.** `ExchangeRateService.toEur()` converts any non-EUR value; `eurToDisplayRate` converts EUR to the user's display currency in templates.
 
+**Balances and quantities are stored in full**, as the bank reports them. The ownership share of jointly owned accounts/depots is applied only when calculating values, via `Account.ownedPart()` / `Depot.ownedPart()`.
+
 **Historized entities use latest-before-date semantics:**
 - `AssetQuantity` — quantity of an asset in a depot on a given date; `findFirstByAssetAndDepotOrderByDateDesc` returns current value
 - `AccountBalance` — balance of an account on a given date; `findFirstByAccountOrderByDateDesc` returns current value

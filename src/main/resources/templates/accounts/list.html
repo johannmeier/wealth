@@ -63,7 +63,7 @@
           <th:block th:if="${latestBalancesEur.containsKey(a.id)}">
             <div style="white-space:nowrap"
                  th:text="${#numbers.formatDecimal(latestBalancesEur.get(a.id).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></div>
-            <div th:if="${!a.currency.equalsIgnoreCase(displayCurrency)}"
+            <div th:if="${!a.currency.equalsIgnoreCase(displayCurrency) or a.ownershipFactor.doubleValue() != 1}"
                  class="text-muted small" style="white-space:nowrap"
                  th:text="${#numbers.formatDecimal(latestBalances.get(a.id), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${a.currency}"></div>
           </th:block>

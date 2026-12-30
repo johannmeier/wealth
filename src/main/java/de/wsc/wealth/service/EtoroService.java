@@ -324,7 +324,7 @@ public class EtoroService {
 
         List<ChangedPosition> changed = new ArrayList<>();
         assets.forEach((id, asset) ->
-            record(asset, depot, quantities.get(id).multiply(depot.getOwnershipFactor()), changed));
+            record(asset, depot, quantities.get(id), changed));
         recordSales(depot, assets.keySet(), changed);
 
         return new SyncResult(1, newAccounts, changed, newAssets, unassigned, List.copyOf(skipped), bank.getId());
@@ -469,7 +469,7 @@ public class EtoroService {
                 b.setDate(today);
                 return b;
             });
-        balance.setBalance(cash.multiply(account.getOwnershipFactor()));
+        balance.setBalance(cash);
         balanceRepository.save(balance);
     }
 }

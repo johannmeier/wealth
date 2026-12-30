@@ -287,7 +287,7 @@ public class IbkrService {
                     b.setDate(today);
                     return b;
                 });
-            bal.setBalance(amount.multiply(account.getOwnershipFactor()));
+            bal.setBalance(amount);
             balanceRepository.save(bal);
             balancesUpdated++;
         }
@@ -308,7 +308,7 @@ public class IbkrService {
                 .or(() -> assetRepository.findFirstByArchivedTrueAndIsin(pos.isin()))
                 .orElseGet(() -> createAssetFromIsin(pos.isin(), newAssets));
 
-            BigDecimal newQty = pos.quantity().multiply(depot.getOwnershipFactor());
+            BigDecimal newQty = pos.quantity();
             BigDecimal oldQty = quantityRepository
                 .findFirstByAssetAndDepotOrderByDateDesc(asset, depot)
                 .map(AssetQuantity::getQuantity)

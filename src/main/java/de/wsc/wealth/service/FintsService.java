@@ -653,9 +653,7 @@ public class FintsService {
                     b.setDate(today);
                     return b;
                 });
-            // Scaled by the account's ownership share at write time, e.g. for a jointly owned
-            // account: only this user's portion of the reported balance is stored.
-            bal.setBalance(rb.amount().multiply(account.getOwnershipFactor()));
+            bal.setBalance(rb.amount());
             balanceRepository.save(bal);
             balancesUpdated++;
         }
@@ -677,9 +675,7 @@ public class FintsService {
             Depot depot = depotsByNumber.computeIfAbsent(
                 rp.depotAccountNumber() == null ? "" : rp.depotAccountNumber(),
                 num -> resolveDepot(bank, num, config.getOwnershipShare(), distinctDepotNumbers == 1));
-            // Scaled by the depot's ownership share at write time, e.g. for a jointly owned
-            // depot: only this user's portion of the reported quantity is stored.
-            BigDecimal newQty = rp.quantity().multiply(depot.getOwnershipFactor());
+            BigDecimal newQty = rp.quantity();
 
             Asset asset = assetRepository.findFirstByIsinAndArchivedFalse(isin)
                 .or(() -> assetRepository.findFirstByArchivedTrueAndIsin(isin))

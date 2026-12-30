@@ -51,4 +51,9 @@ public class Depot {
         return (ownershipShare != null ? ownershipShare : BigDecimal.valueOf(100))
             .divide(BigDecimal.valueOf(100));
     }
+
+    /** The user's part of a full quantity or value. Stored data is always the full amount as the bank reports it. */
+    public BigDecimal ownedPart(BigDecimal full) {
+        return full != null ? full.multiply(getOwnershipFactor()) : null;
+    }
 }

@@ -394,7 +394,7 @@ public class CsvImportService {
 
         for (Map.Entry<String, BigDecimal> entry : positions.entrySet()) {
             String isin = entry.getKey();
-            BigDecimal newQty = entry.getValue().multiply(depot.getOwnershipFactor());
+            BigDecimal newQty = entry.getValue();
 
             Asset asset = resolver.apply(isin, newAssets);
             if (asset == null) continue;

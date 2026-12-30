@@ -104,8 +104,9 @@ public class DepotController {
                             @RequestParam(required = false) String returnUrl,
                             Model model) {
         model.addAttribute("returnUrl", returnUrl != null ? returnUrl : "/depots");
-        model.addAttribute("depot", depotService.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        Depot depot = depotService.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("depot", depot);
         List<AssetQuantity> quantities = depotService.getQuantities(id);
         model.addAttribute("quantities", quantities);
         model.addAttribute("assets", depotService.findAllAssets());
@@ -117,7 +118,7 @@ public class DepotController {
             BigDecimal price = effectivePrices.get(q.getAsset().getId());
             BigDecimal eurPrice = exchangeRateService.toEur(price, q.getAsset().getCurrency());
             if (q.getQuantity() != null && eurPrice != null) {
-                BigDecimal val = q.getQuantity().multiply(eurPrice).setScale(2, RoundingMode.HALF_UP);
+                BigDecimal val = depot.ownedPart(q.getQuantity()).multiply(eurPrice).setScale(2, RoundingMode.HALF_UP);
                 positionValues.put(q.getId(), val);
                 total = total.add(val);
             }

@@ -66,7 +66,7 @@ Securities and accounts are classified through a generic, self-managed criteria 
 - "Last changed" column shows the date of the most recent quantity entry, highlighted in green when it's today
 
 ### Ownership Share
-Accounts, depots and FinTS connections have an optional "Ownership share %" field for jointly owned assets (e.g. 50 for a joint account). The share is applied when a balance or quantity is saved, whether entered manually, imported from CSV or fetched by a sync — enter the full reported amount. Entries already saved are not changed. A share set on a FinTS connection is also applied to the accounts and depots already assigned to that bank.
+Accounts, depots and FinTS connections have an optional "Ownership share %" field for jointly owned assets (e.g. 50 for a joint account). Balances and quantities are always stored in full, exactly as your bank reports them; the share is only applied when values and totals are calculated, including the wealth history. A share set on a FinTS connection is also applied to the accounts and depots already assigned to that bank.
 
 ### Navigation
 - Row actions are collected in a ☰ actions menu in each table

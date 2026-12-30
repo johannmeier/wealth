@@ -145,8 +145,7 @@ public class DepotService {
                 q.setDate(quantity.getDate());
                 return q;
             });
-        entry.setQuantity(quantity.getQuantity() != null
-            ? quantity.getQuantity().multiply(depot.getOwnershipFactor()) : null);
+        entry.setQuantity(quantity.getQuantity());
         return quantityRepository.save(entry);
     }
 
@@ -207,7 +206,7 @@ public class DepotService {
                     BigDecimal price = effectivePrices.get(q.getAsset().getId());
                     BigDecimal eur = exchangeRateService.toEur(price, q.getAsset().getCurrency());
                     return eur != null
-                        ? q.getQuantity().multiply(eur).setScale(2, RoundingMode.HALF_UP)
+                        ? depot.ownedPart(q.getQuantity()).multiply(eur).setScale(2, RoundingMode.HALF_UP)
                         : null;
                 })
                 .filter(v -> v != null)
