@@ -45,7 +45,7 @@
       <th:block th:each="b : ${banks}">
         <!-- Bank-Zeile -->
         <tr class="sort-row"
-            th:attr="data-name=${b.name},data-value=${bankTotals.get(b.id)},data-exemption=${b.exemptionOrder}">
+            th:attr="data-id=${b.id},data-name=${b.name},data-value=${bankTotals.get(b.id)},data-exemption=${b.exemptionOrder}">
           <td th:text="${b.name}"></td>
           <td class="text-end" style="white-space:nowrap"
               th:text="${#numbers.formatDecimal(bankTotals.get(b.id).multiply(eurToDisplayRate), 1, 'DEFAULT', 2, 'DEFAULT')} + ' ' + ${displayCurrency}"></td>
@@ -162,11 +162,21 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/table-sort.js}"></script>
+<script th:src="@{/js/row-highlight.js}"></script>
 <script>
+var expandId = new URLSearchParams(window.location.search).get('expand');
+var highlight = wealthRowHighlight('banks', expandId);
+
 document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(function(btn) {
   if (!btn.dataset.bsTarget) return;
   var target = document.querySelector(btn.dataset.bsTarget);
   if (!target) return;
+  // expanding a bank or following a link inside its panel makes it the last used one
+  var row = btn.closest('tr');
+  btn.addEventListener('click', function () { highlight.mark(row); });
+  target.addEventListener('click', function (e) {
+    if (e.target.closest('a')) highlight.mark(row);
+  });
   target.addEventListener('show.bs.collapse', function() { btn.textContent = btn.dataset.count + ' ▼'; });
   target.addEventListener('hide.bs.collapse', function() { btn.textContent = btn.dataset.count + ' ▶'; });
 });
@@ -184,14 +194,10 @@ if (toggleAllBtn) {
   });
 }
 
-var expandId = new URLSearchParams(window.location.search).get('expand');
 if (expandId) {
   var panel = document.getElementById('bank-' + expandId);
   if (panel) {
     bootstrap.Collapse.getOrCreateInstance(panel).show();
-    panel.addEventListener('shown.bs.collapse', function() {
-      panel.closest('tr').previousElementSibling.scrollIntoView({behavior: 'smooth', block: 'start'});
-    }, {once: true});
   }
 }
 </script>

@@ -64,7 +64,8 @@
         <th:block th:each="entry, i : ${groupedCoins}" th:with="first=${entry.value.get(0)}, groupSize=${#lists.size(entry.value)}">
           <!-- Aggregierte Zeile -->
           <tr class="coin-summary fw-semibold sort-row"
-              th:attr="data-name=${first.name},
+              th:attr="data-id=${groupSize == 1 ? first.id : 'group-' + first.id},
+                       data-name=${first.name},
                        data-metal=${first.metal != null ? #messages.msg('coinMetal.' + first.metal.name()) : ''},
                        data-grams=${first.weightGrams},data-oz=${first.weightOz},
                        data-year=${groupSize == 1 ? first.mintYear : ''},data-quantity=${groupedQty.get(entry.key)},
@@ -83,7 +84,7 @@
             <td th:text="${groupSize == 1} ? ${first.mintYear ?: '-'} : '-'"></td>
             <td class="text-end" th:text="${groupedQty.get(entry.key)}"></td>
             <td>
-              <a th:if="${first.asset != null}" th:href="@{/assets/{id}/edit(id=${first.asset.id},returnUrl='/coins')}"
+              <a th:if="${first.asset != null}" th:href="@{/assets/{id}/edit(id=${first.asset.id},returnUrl='/coins')}" data-remember
                  th:text="${first.asset.name}" class="small"></a>
               <span th:unless="${first.asset != null}" class="text-muted small">Spot</span>
             </td>
@@ -126,7 +127,7 @@
           <tr th:each="c : ${entry.value}"
               th:if="${groupSize > 1}"
               class="coin-detail d-none stat-row-alt sort-child"
-              th:attr="data-group=${entry.key}">
+              th:attr="data-id=${c.id},data-group=${entry.key}">
             <td class="ps-4 text-muted small" th:text="${c.name}"></td>
             <td>
               <span class="badge"
@@ -138,7 +139,7 @@
             <td th:text="${c.mintYear ?: '-'}"></td>
             <td class="text-end" th:text="${c.quantity ?: '-'}"></td>
             <td>
-              <a th:if="${c.asset != null}" th:href="@{/assets/{id}/edit(id=${c.asset.id},returnUrl='/coins')}"
+              <a th:if="${c.asset != null}" th:href="@{/assets/{id}/edit(id=${c.asset.id},returnUrl='/coins')}" data-remember
                  th:text="${c.asset.name}" class="small"></a>
               <span th:unless="${c.asset != null}" class="text-muted small">Spot</span>
             </td>
@@ -195,6 +196,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/table-sort.js}"></script>
+<script th:src="@{/js/row-highlight.js}"></script>
 <script th:inline="javascript">
 (function () {
   var labelExpandAll  = /*[[#{common.expand-all}]]*/ 'Alle aufklappen';
@@ -207,8 +209,14 @@
     });
   }
 
+  // a remembered coin inside a group is only visible once its group is expanded
+  var highlight = wealthRowHighlight('coins', null, function (row) {
+    if (row.classList.contains('coin-detail')) setGroupExpanded(row.dataset.group, true);
+  });
+
   document.querySelectorAll('.toggle-group').forEach(function (btn) {
     btn.addEventListener('click', function () {
+      highlight.mark(this.closest('tr'));
       var group = this.dataset.group;
       var firstRow = document.querySelector('tr.coin-detail[data-group="' + CSS.escape(group) + '"]');
       setGroupExpanded(group, firstRow && firstRow.classList.contains('d-none'));
